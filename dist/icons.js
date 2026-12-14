@@ -1,0 +1,25 @@
+const shapes = {
+  down: '<path d="m6 9 6 6 6-6"/>',
+  upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+  download: '<path d="M12 3v12m5-5-5 5-5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  mute: '<path d="M11 4 5.5 9H2v6h3.5l5.5 5zM16 9l6 6m0-6-6 6"/>',
+  sound: '<path d="M11 4 5.5 9H2v6h3.5l5.5 5zM15.5 8a6 6 0 0 1 0 8M18.5 4.5a10.5 10.5 0 0 1 0 15"/>',
+  checkCircle: '<circle cx="12" cy="12" r="9.25"/><path d="m8 12 2.8 2.8 5.5-5.5"/>',
+  xCircle: '<circle cx="12" cy="12" r="9.25"/><path d="m9 9 6 6m0-6-6 6"/>',
+  bookmark: '<path d="M5.5 20.8V5.2A2.2 2.2 0 0 1 7.7 3h8.6a2.2 2.2 0 0 1 2.2 2.2v15.6L12 16.4z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  previous: '<path d="m14.5 6-6 6 6 6"/>',
+  next: '<path d="m9.5 6 6 6-6 6"/>',
+  left: '<path d="M20 12H4m6-6-6 6 6 6"/>',
+  right: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  check: '<path d="m4.5 12 5 5 10-10"/>',
+  close: '<path d="m6 6 12 12m0-12L6 18"/>',
+  bulb: '<path d="M9 17c0-3-4-4-4-8a7 7 0 0 1 14 0c0 4-4 5-4 8zm1 4h4m-2-4v-5m-2-2 2 2 2-2"/>',
+  reload: '<path d="M4 11a8 8 0 1 1 1.8 6.5M4 5v6h6"/>',
+  trash: '<path d="M3.5 6H21M9 6V3h6v3M6 6l.8 13a2 2 0 0 0 2 2h6.5a2 2 0 0 0 2-2L18 6M10 10v7m4-7v7"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 0v6h6M8 12h8m-8 4h8m-4-4v7"/>',
+  keyboard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m4 0h.1m4 0h.1m4 0h.1M6 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/>',
+  home: '<path d="M3 11 12 3.5 21 11"/><path d="M5.5 8.9V19.5a1.5 1.5 0 0 0 1.5 1.5h3.5v-5.5h3V21H17a1.5 1.5 0 0 0 1.5-1.5V8.9"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>'
+}
+export const icon = (name, size=20) => `<svg width="${size}" height="${size}" class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">${shapes[name]}</svg>`

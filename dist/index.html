@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eff4e7">
+  <title>Trắc nghiệm</title>
+  <meta name="description" content="Nhập đề trắc nghiệm từ CSV, xem lời giải sau mỗi câu và luyện lại những câu sai.">
+  <link rel="preload" href="fonts/Manrope_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="wrap" id="main">
+    <div id="home" class="home">
+      <header class="home-bar">
+        <nav class="header-controls" aria-label="Tác vụ trang chủ">
+          <button type="button" class="icon-btn" data-action="sound" id="home-sound" aria-label="Bật âm thanh"></button>
+          <button type="button" class="btn primary" data-action="import"><span data-icon="upload"></span>Nhập đề</button>
+        </nav>
+      </header>
+      <section class="home-hero">
+        <div class="home-intro">
+          <h1 id="home-title" tabindex="-1">Ôn thi trắc nghiệm</h1>
+          <p class="home-lead">Luyện tập từ tệp CSV hoặc bảng Excel, xem lời giải sau mỗi câu và ôn lại riêng những câu đã làm sai.</p>
+          <div class="home-tools">
+            <button type="button" class="btn outline" data-action="download"><span data-icon="download"></span>Tải CSV mẫu</button>
+            <span class="home-note">Lưu đề &amp; tiến độ trên trình duyệt</span>
+          </div>
+        </div>
+        <article class="resume-card" id="resume-card"></article>
+      </section>
+      <section class="deck-section">
+        <div class="section-head">
+          <h2 id="decks-heading">Bộ đề của bạn</h2>
+          <span class="section-count" id="decks-count"></span>
+        </div>
+        <ul class="deck-grid" id="home-decks" role="list"></ul>
+      </section>
+    </div>
+    <div id="quiz" hidden>
+      <div class="toolbar">
+        <div class="toolbar-brand">
+          <button type="button" class="icon-btn home-back" data-action="home" aria-label="Về trang chủ" title="Về trang chủ">
+            <span data-icon="home"></span>
+          </button>
+          <span class="divider"></span>
+          <button type="button" class="plain deck-picker" data-action="decks" aria-haspopup="dialog" title="Đổi đề">
+            <span id="deck-name"></span><span data-icon="down"></span>
+          </button>
+        </div>
+        <div class="status">
+          <span class="count correct"><span data-icon="checkCircle"></span><b id="correct">0</b> đúng</span>
+          <span class="count wrong"><span data-icon="xCircle"></span><b id="wrong">0</b> sai</span>
+          <span class="divider"></span>
+          <button type="button" class="plain bookmark" data-action="mark" aria-label="Đánh dấu câu hỏi" aria-pressed="false"><span data-icon="bookmark"></span><span id="mark-label">Đánh dấu</span></button>
+        </div>
+        <nav class="header-controls" aria-label="Tùy chọn">
+          <button type="button" class="icon-btn" data-action="sound" id="sound" aria-label="Bật âm thanh"></button>
+          <button type="button" class="btn primary" data-action="import"><span data-icon="upload"></span>Nhập đề</button>
+        </nav>
+      </div>
+      <div id="progress" aria-label="Tiến độ trả lời"></div>
+      <section class="question" aria-labelledby="prompt">
+        <div class="question-copy" id="copy">
+          <div class="eyebrow" id="number"></div>
+          <h1 id="prompt" tabindex="-1"></h1>
+        </div>
+      </section>
+      <div id="choices" role="group" aria-label="Chọn một đáp án"></div>
+      <div id="feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+      <nav class="navigation" aria-label="Điều hướng câu hỏi">
+        <button class="btn outline" data-action="prev" id="prev" type="button"><span data-icon="previous"></span>Câu trước</button>
+        <button class="plain" data-action="list" id="list" type="button" aria-label="Danh sách câu hỏi"><span data-icon="grid"></span><span>Danh sách câu</span></button>
+        <button class="btn primary" data-action="next" id="next" type="button"></button>
+      </nav>
+      <div class="hints">
+        <span class="hint"><kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd><span>Chọn đáp án</span></span>
+        <span class="divider"></span>
+        <span class="hint"><kbd data-icon="left"></kbd><kbd data-icon="right"></kbd><span>Chuyển câu</span></span>
+      </div>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title"><div id="panel"></div></dialog>
+  <div id="toast" role="status" hidden></div>
+  <noscript>Hãy bật JavaScript để làm bài trắc nghiệm.</noscript>
+</body>
+</html>
