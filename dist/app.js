@@ -1,4 +1,4 @@
-import {letters, sample, template, makeQuestion, parseQuiz, decodeTable, startSession, tally} from './quiz.js'
+import {letters, sample, template, makeQuestion, normalizeImage, parseQuiz, decodeTable, startSession, tally} from './quiz.js'
 import {icon} from './icons.js'
 
 const $ = q=>document.querySelector(q)
@@ -9,8 +9,12 @@ const makeSample=()=>makeDeck('sample','Hệ Mặt Trời',sample.map(makeQuesti
 const state=load()
 let deck=state.decks.find(d=>d.id===state.active) || state.decks[0] || null
 const modal=$('#modal')
+const drawer=$('#drawer')
+const listBtn=$('#list')
 const homeView=$('#home')
 const quizView=$('#quiz')
+const stage=$('#stage')
+const media=$('#media')
 const choices=$('#choices')
 const feedback=$('#feedback')
 const prompt=$('#prompt')
@@ -120,6 +124,21 @@ function render(focus=false) {
   $('#copy').classList.remove('appear')
   void $('#copy').offsetWidth
   $('#copy').classList.add('appear')
+  const imgSrc=normalizeImage(q.image)
+  stage.classList.toggle('has-media',Boolean(imgSrc))
+  if(imgSrc){
+    media.hidden=false
+    media.innerHTML=`<button type="button" class="media-trigger" data-action="zoom" aria-label="Phóng to hình ảnh câu hỏi"><img alt="Hình minh họa cho câu ${pos+1}"></button>`
+    const img=media.querySelector('img')
+    img.onerror=()=>{
+      if(!img.isConnected) return
+      media.innerHTML=`<div class="media-error">${icon('image',28)}<strong>Không tải được hình ảnh</strong><small>${escapeText(imgSrc)}</small></div>`
+    }
+    img.src=imgSrc
+  }else{
+    media.hidden=true
+    media.innerHTML=''
+  }
   choices.innerHTML=q.choices.map((answer,i)=>`
     <button class="choice appear" data-choice="${i}" style="--i:${i}" aria-label="${letters[i]}. ${escapeText(answer)}">
       <span class="badge">${letters[i]}</span>
@@ -152,11 +171,14 @@ function countLines(node) {
 function fitChoices(){
   const labels=[...choices.querySelectorAll('.choice-text')]
   if(!labels.length || !choices.clientWidth) return
+  const hasMedia=Boolean(normalizeImage(current().image))
   const longPrompt=current().text.length>175 || countLines(prompt)>=4
-  choices.dataset.layout='cards'
-  if(!longPrompt && labels.every(node=>countLines(node)<=2)) return
+  if(!hasMedia){
+    choices.dataset.layout='cards'
+    if(!longPrompt && labels.every(node=>countLines(node)<=2)) return
+  }
   choices.dataset.layout='pairs'
-  if(choices.clientWidth<630 || labels.some(node=>countLines(node)>3)){
+  if(choices.clientWidth<(hasMedia?440:630) || labels.some(node=>countLines(node)>3)){
     choices.dataset.layout='rows'
   }
 }
@@ -301,9 +323,42 @@ function showView(nextView,focus=true,syncHash=true){
     }
   }else render(focus)
 }
+let displayTransitionSupport
+function canTransitionDisplay(){
+  if(displayTransitionSupport!==undefined) return displayTransitionSupport
+  if(!CSS?.supports?.('transition-behavior','allow-discrete') || !document.body) return false
+  const probe=document.createElement('div')
+  probe.style.cssText='transition:display 1s allow-discrete !important;display:block;'
+  document.body.append(probe)
+  getComputedStyle(probe).display
+  probe.style.display='none'
+  displayTransitionSupport=getComputedStyle(probe).display==='block'
+  probe.remove()
+  return displayTransitionSupport
+}
+const supportsTopLayerExit=()=>Boolean(CSS?.supports?.('overlay','auto') && canTransitionDisplay())
+async function closeDrawer(instant=false){
+  if(!drawer.open) return
+  listBtn?.setAttribute('aria-expanded','false')
+  if(instant || waterReduced()){
+    drawer.removeAttribute('data-closing')
+    drawer.close()
+    return
+  }
+  if(!supportsTopLayerExit()){
+    if(drawer.hasAttribute('data-closing')) return
+    drawer.setAttribute('data-closing','')
+    const anims=drawer.getAnimations({subtree:true})
+    if(anims.length) await Promise.race([Promise.allSettled(anims.map(a=>a.finished)),new Promise(r=>setTimeout(r,450))])
+    if(!drawer.hasAttribute('data-closing')) return
+    drawer.removeAttribute('data-closing')
+  }
+  drawer.close()
+}
 function go(pos){
   if(pos<0 || pos>=deck.session.order.length) return
-  modal.close()
+  if(modal.open) modal.close()
+  if(drawer.open) closeDrawer()
   deck.session.position=pos
   save()
   if(view!=='quiz') showView('quiz',true)
@@ -318,12 +373,19 @@ function next(){
   if(idx>=0) go(idx)
 }
 function dialog(title, content, style=''){
+  if(drawer.open) closeDrawer(true)
   modal.className=style
   $('#panel').innerHTML=`<div class="modal-head line"><h2 id="modal-title">${escapeText(title)}</h2><button type="button" data-action="close" class="icon-btn" aria-label="Đóng">${icon('close',24)}</button></div>`+content
   hydrateLiquid($('#panel'))
   if(!modal.open) modal.showModal()
   else modal.querySelector('[data-action=close]').focus({preventScroll:true})
   modal.scrollTop=0
+}
+function zoomImage(){
+  const q=current(), src=normalizeImage(q?.image)
+  if(!src) return
+  dialog(`Hình minh họa · Câu ${deck.session.position+1}`,`<div class="lightbox-frame"><img alt="Hình minh họa cho câu ${deck.session.position+1}"></div>`,'lightbox')
+  $('#panel img').src=src
 }
 function questionList(filter='all'){
   const {order,position,picks}=deck.session
@@ -337,15 +399,22 @@ function questionList(filter='all'){
   }).join('')
   const empty={open:'Bạn đã làm hết các câu.',wrong:'Chưa có câu sai.',marked:'Chưa có câu nào được đánh dấu.'}
   const done=picks.filter(v=>v!==null).length
-  dialog('Danh sách câu hỏi',`
+  $('#drawer-panel').innerHTML=`
+    <div class="modal-head line"><h2 id="drawer-title">Danh sách câu hỏi</h2><button type="button" data-action="close-drawer" class="icon-btn" aria-label="Đóng">${icon('close',24)}</button></div>
     <p class="sub">${escapeText(deck.name)} · Đã làm ${done}/${order.length} câu</p>
     <div class="tabs">${groups.map(([key,name])=>`<button type="button" class="tab" data-filter="${key}" aria-pressed="${key===filter}">${name}</button>`).join('')}</div>
-    ${nums?`<div class="matrix">${nums}</div>`:`<p class="empty">${empty[filter]}</p>`}
+    <div class="drawer-body">${nums?`<div class="matrix">${nums}</div>`:`<p class="empty">${empty[filter]}</p>`}</div>
     <div class="foot line">
       <button class="plain" data-action="restart">${icon('reload')} Làm lại</button>
-      ${done===order.length?'<button class="btn primary" data-action="results">Xem kết quả</button>':'<button class="btn primary" data-action="close">Tiếp tục</button>'}
-    </div>
-  `)
+      ${done===order.length?'<button class="btn primary" data-action="results">Xem kết quả</button>':'<button class="btn primary" data-action="close-drawer">Tiếp tục</button>'}
+    </div>`
+  hydrateLiquid(drawer)
+  if(modal.open) modal.close()
+  drawer.removeAttribute('data-closing')
+  if(!drawer.open){
+    drawer.showModal()
+    listBtn?.setAttribute('aria-expanded','true')
+  }
 }
 function results(){
   const {right,wrong,left}=tally(deck)
@@ -472,8 +541,8 @@ function importForm(){
     <p class="sub">Chọn tệp CSV, TSV hoặc dán bảng từ Excel hay Google Sheets.</p>
     <div class="format">
       <strong>Thứ tự các cột</strong>
-      <p>Câu hỏi, A, B, C, D, Đáp án đúng, Giải thích</p>
-      <p class="sub">Điền A, B, C hoặc D vào cột đáp án đúng. Có thể bỏ trống phần giải thích.</p>
+      <p>Câu hỏi, A, B, C, D, Đáp án đúng, Giải thích, Hình ảnh</p>
+      <p class="sub">Điền A, B, C hoặc D vào cột đáp án đúng. Có thể bỏ trống giải thích và hình ảnh (URL, data URI hoặc đường dẫn tệp ảnh).</p>
       <button class="plain" data-action="download">${icon('download',18)}Tải CSV mẫu</button>
     </div>
     <div class="tabs">
@@ -811,8 +880,8 @@ document.addEventListener('pointerdown',e=>{
 })
 
 const actions={
-  home:()=>{modal.close();showView('home',true)},
-  resume:()=>{if(!deck) return importForm();modal.close();showView('quiz',true);if(deck.session.finished) results()},
+  home:()=>{modal.close();closeDrawer(true);showView('home',true)},
+  resume:()=>{if(!deck) return importForm();modal.close();closeDrawer(true);showView('quiz',true);if(deck.session.finished) results()},
   sample:restoreSample,
   prev:()=>go(deck.session.position-1),next,
   sound:()=>{state.sound=!state.sound;showSound();save();if(state.sound) play(true)},
@@ -822,7 +891,10 @@ const actions={
     else deck.marks.splice(at,1)
     save();updateMark()
   },
-  list:()=>questionList(),decks:selectDeck,import:importForm,download,close:()=>modal.close(),results,retry,again,restore,restart
+  list:()=>drawer.open && !drawer.hasAttribute('data-closing')?closeDrawer():questionList(),
+  'close-drawer':()=>closeDrawer(),
+  zoom:zoomImage,
+  decks:selectDeck,import:importForm,download,close:()=>modal.close(),results,retry,again,restore,restart
 }
 document.addEventListener('click',event=>{
   const el=event.target.closest('button')
@@ -837,8 +909,11 @@ document.addEventListener('click',event=>{
   else if(data.action) actions[data.action]?.()
 })
 modal.addEventListener('click',e=>{if(e.target===modal) modal.close()})
+drawer.addEventListener('click',e=>{if(e.target===drawer) closeDrawer()})
+drawer.addEventListener('cancel',e=>{if(e.cancelable){e.preventDefault();closeDrawer()}})
+drawer.addEventListener('close',()=>listBtn?.setAttribute('aria-expanded','false'))
 document.addEventListener('keydown',event=>{
-  if(event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || modal.open || view!=='quiz' || !deck) return
+  if(event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || modal.open || drawer.open || view!=='quiz' || !deck) return
   const key=event.key.toUpperCase()
   if(event.repeat && ['ARROWLEFT','ARROWRIGHT','ENTER'].includes(key)) {event.preventDefault();return}
   if(/^[ABCD1-4]$/.test(key)) choose(letters.includes(key)?letters.indexOf(key):+key-1)

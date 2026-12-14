@@ -21,17 +21,27 @@ export const sample = [
   ['Trong tám hành tinh, hành tinh nào xa Mặt Trời nhất?', 'Sao Diêm Vương', 'Sao Thiên Vương', 'Sao Thổ', 'Sao Hải Vương', 'D',
     'Sao Hải Vương là hành tinh thứ tám, cách Mặt Trời trung bình khoảng 4,5 tỉ km. Sao Diêm Vương được xếp vào nhóm hành tinh lùn.']
 ]
-export const header = ['Câu hỏi', 'A', 'B', 'C', 'D', 'Đáp án đúng', 'Giải thích']
-export const template = '\ufeff' + [header, ...sample.slice(0,3)].map(row=>row.map(cell=>'"'+cell.replaceAll('"','""')+'"').join(',')).join('\r\n')
+export const header = ['Câu hỏi', 'A', 'B', 'C', 'D', 'Đáp án đúng', 'Giải thích', 'Hình ảnh']
+export const template = '\ufeff' + [header, ...sample.slice(0,3).map(row=>[...row, row[7] || ''])].map(row=>row.map(cell=>'"'+cell.replaceAll('"','""')+'"').join(',')).join('\r\n')
+export function normalizeImage(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+  if (/^(javascript|vbscript):/i.test(raw)) return ''
+  if (/^data:/i.test(raw)) return /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml|bmp);/i.test(raw) ? raw : ''
+  if (/^https?:\/\//i.test(raw)) return raw
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return ''
+  return raw.replaceAll('\\', '/')
+}
 export function makeQuestion(row) {
-  return {text:row[0], choices:row.slice(1,5), key:letters.indexOf(row[5]), explain:row[6] || ''}
+  return {text:row[0], choices:row.slice(1,5), key:letters.indexOf(row[5]), explain:row[6] || '', image:normalizeImage(row[7])}
 }
 const normalize = str => str.toLowerCase().normalize('NFD').replace(/đ/g,'d').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
 const known = [
   ['cauhoi','cau','question','questiontext','noidungcauhoi','noidung','de','q'],
   ...[...letters.toLowerCase()].map((c,i)=>[c,'dapan'+c,'phuongan'+c,'luachon'+c,'option'+c,'choice'+c,'answer'+c,'da'+c,'option'+(i+1),'answer'+(i+1),'dapan'+(i+1),'phuongan'+(i+1)]),
   ['dapandung','dapan','dung','luachondung','phuongandung','dachinhxac','da','answer','correct','correctanswer','key','answerkey','correctoption','correctchoice','ans','dapanchinhxac'],
-  ['giaithich','loigiai','giaithichdapan','giaithichdapandung','diengiai','explain','explanation','solution','reason','giai']
+  ['giaithich','loigiai','giaithichdapan','giaithichdapandung','diengiai','explain','explanation','solution','reason','giai'],
+  ['hinhanh','hinh','anh','image','img','imageurl','imgurl','media','photo','picture','pic','urlanh','linkanh','anhminhhoa','hinhminhhoa']
 ]
 function delimiter(text) {
   let quote = false
@@ -85,8 +95,8 @@ export function parseQuiz(input) {
   if(rows.length===startAt) throw Error('Hãy thêm câu hỏi bên dưới hàng tiêu đề.')
   return rows.slice(startAt).map(({start,cells})=>{
     const fail=message=>{throw Error('Dòng '+start+' — '+message)}
-    if((!hasHeader && cells.length>7) || (hasHeader && cells.length>first.length && cells.slice(first.length).some(Boolean))) fail('Dư cột. Hãy đặt nội dung có dấu phân cách trong ngoặc kép.')
-    const row=mapping.map(i=>cells[i]||'')
+    if((!hasHeader && cells.length>header.length) || (hasHeader && cells.length>first.length && cells.slice(first.length).some(Boolean))) fail('Dư cột. Hãy đặt nội dung có dấu phân cách trong ngoặc kép.')
+    const row=mapping.map(i=>i>=0?(cells[i]||''):'')
     const missing=header.slice(0,6).filter((_,i)=>!row[i])
     if(missing.length) fail('Thiếu '+missing.join(', ')+'. Mỗi câu cần đủ 4 lựa chọn và 1 đáp án đúng.')
     const key=row[5].toUpperCase().replace(/^([A-D1-4])[.)]$/,'$1')

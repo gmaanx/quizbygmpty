@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {template, sample, makeQuestion, parseQuiz, decodeTable, startSession, tally} from '../dist/quiz.js'
+import {template, sample, makeQuestion, normalizeImage, parseQuiz, decodeTable, startSession, tally} from '../dist/quiz.js'
 
 test('CSV mẫu giữ dấu tiếng Việt và khớp đáp án',()=>{
   const data=decodeTable(new TextEncoder().encode(template))
@@ -54,4 +54,21 @@ test('Bộ đề 1000 câu đọc đủ và không đổi thứ tự',()=>{
   const quiz=parseQuiz(rows.join('\n'))
   assert.equal(quiz.length,1000)
   assert.equal(quiz[999].text,'Câu thứ 1000')
+})
+test('Hỗ trợ cột Hình ảnh (URL, đường dẫn cục bộ, data URI) và chặn đường dẫn không an toàn',()=>{
+  const csv=[
+    'Câu hỏi,Hình ảnh,A,B,C,D,Đáp án đúng,Giải thích',
+    'Câu 1,https://example.com/chart.png,1,2,3,4,A,Xem biểu đồ.',
+    'Câu 2,images\\cau2.webp,1,2,3,4,B,',
+    'Câu 3,javascript:alert(1),1,2,3,4,C,',
+    'Câu 4,,1,2,3,4,D,'
+  ].join('\n')
+  const quiz=parseQuiz(csv)
+  assert.equal(quiz[0].image,'https://example.com/chart.png')
+  assert.equal(quiz[1].image,'images/cau2.webp')
+  assert.equal(quiz[2].image,'')
+  assert.equal(quiz[3].image,'')
+  const noHeader=parseQuiz('Câu ảnh?,A1,B1,C1,D1,A,Lời giải,"data:image/png;base64,AAAA"')
+  assert.equal(noHeader[0].image,'data:image/png;base64,AAAA')
+  assert.equal(normalizeImage('data:text/html,<script>'),'')
 })

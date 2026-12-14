@@ -53,6 +53,8 @@
           <span class="count correct"><span data-icon="checkCircle"></span><b id="correct">0</b> đúng</span>
           <span class="count wrong"><span data-icon="xCircle"></span><b id="wrong">0</b> sai</span>
           <span class="divider"></span>
+          <button type="button" class="plain list-trigger" data-action="list" id="list" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" aria-label="Danh sách câu hỏi" title="Danh sách câu hỏi"><span data-icon="grid"></span><span id="list-label">Danh sách câu</span></button>
+          <span class="divider"></span>
           <button type="button" class="plain bookmark" data-action="mark" aria-label="Đánh dấu câu hỏi" aria-pressed="false"><span data-icon="bookmark"></span><span id="mark-label">Đánh dấu</span></button>
         </div>
         <nav class="header-controls" aria-label="Tùy chọn">
@@ -61,17 +63,19 @@
         </nav>
       </div>
       <div id="progress" aria-label="Tiến độ trả lời"></div>
-      <section class="question" aria-labelledby="prompt">
-        <div class="question-copy" id="copy">
-          <div class="eyebrow" id="number"></div>
-          <h1 id="prompt" tabindex="-1"></h1>
-        </div>
-      </section>
-      <div id="choices" role="group" aria-label="Chọn một đáp án"></div>
+      <div class="quiz-stage" id="stage">
+        <section class="question" aria-labelledby="prompt">
+          <div class="question-copy" id="copy">
+            <div class="eyebrow" id="number"></div>
+            <h1 id="prompt" tabindex="-1"></h1>
+          </div>
+        </section>
+        <figure class="question-media" id="media" hidden></figure>
+        <div id="choices" role="group" aria-label="Chọn một đáp án"></div>
+      </div>
       <div id="feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
       <nav class="navigation" aria-label="Điều hướng câu hỏi">
         <button class="btn outline" data-action="prev" id="prev" type="button"><span data-icon="previous"></span>Câu trước</button>
-        <button class="plain" data-action="list" id="list" type="button" aria-label="Danh sách câu hỏi"><span data-icon="grid"></span><span>Danh sách câu</span></button>
         <button class="btn primary" data-action="next" id="next" type="button"></button>
       </nav>
       <div class="hints">
@@ -81,6 +85,7 @@
       </div>
     </div>
   </main>
+  <dialog id="drawer" class="drawer" aria-labelledby="drawer-title"><div id="drawer-panel"></div></dialog>
   <dialog id="modal" aria-labelledby="modal-title"><div id="panel"></div></dialog>
   <div id="toast" role="status" hidden></div>
   <noscript>Hãy bật JavaScript để làm bài trắc nghiệm.</noscript>

@@ -8,11 +8,11 @@ Bấm **Nhập đề** để chọn tệp **Mau-de.csv**, nhập tệp của b�
 
 Mỗi câu tương ứng với một hàng. Dùng các cột theo mẫu sau.
 
-| Câu hỏi | A | B | C | D | Đáp án đúng | Giải thích |
-|---|---|---|---|---|---|---|
-| 2 + 3 = ? | 3 | 4 | 5 | 6 | C | Cộng 2 với 3 được 5. |
+| Câu hỏi | A | B | C | D | Đáp án đúng | Giải thích | Hình ảnh |
+|---|---|---|---|---|---|---|---|
+| 2 + 3 = ? | 3 | 4 | 5 | 6 | C | Cộng 2 với 3 được 5. | |
 
-Lưu bảng ở dạng CSV UTF-8 để giữ dấu tiếng Việt. Cột đáp án đúng nhận A, B, C hoặc D. Có thể để trống phần giải thích.
+Lưu bảng ở dạng CSV UTF-8 để giữ dấu tiếng Việt. Cột đáp án đúng nhận A, B, C hoặc D. Có thể để trống phần giải thích và hình ảnh (nhận URL ảnh, data URI hoặc đường dẫn tệp ảnh cục bộ).
 
 Dùng phím A, B, C, D để chọn đáp án. Dùng phím mũi tên trái và phải để chuyển câu.
 
