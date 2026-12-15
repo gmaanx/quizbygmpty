@@ -70,5 +70,7 @@ test('Hỗ trợ cột Hình ảnh (URL, đường dẫn cục bộ, data URI) v
   assert.equal(quiz[3].image,'')
   const noHeader=parseQuiz('Câu ảnh?,A1,B1,C1,D1,A,Lời giải,"data:image/png;base64,AAAA"')
   assert.equal(noHeader[0].image,'data:image/png;base64,AAAA')
+  assert.equal(normalizeImage('D:\\UEH\\vimo\\de-on-csv\\images\\ch10_bang_gdp_gao_caphe.png'),'file:///D:/UEH/vimo/de-on-csv/images/ch10_bang_gdp_gao_caphe.png')
+  assert.equal(normalizeImage('D:\\Tài Liệu\\ảnh #1.png'),'file:///D:/T%C3%A0i%20Li%E1%BB%87u/%E1%BA%A3nh%20%231.png')
   assert.equal(normalizeImage('data:text/html,<script>'),'')
 })

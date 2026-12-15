@@ -15,6 +15,7 @@ const homeView=$('#home')
 const quizView=$('#quiz')
 const stage=$('#stage')
 const media=$('#media')
+const mediaOpen=$('#media-open')
 const choices=$('#choices')
 const feedback=$('#feedback')
 const prompt=$('#prompt')
@@ -126,17 +127,32 @@ function render(focus=false) {
   $('#copy').classList.add('appear')
   const imgSrc=normalizeImage(q.image)
   stage.classList.toggle('has-media',Boolean(imgSrc))
+  stage.classList.remove('media-wide')
   if(imgSrc){
     media.hidden=false
+    mediaOpen.hidden=false
     media.innerHTML=`<button type="button" class="media-trigger" data-action="zoom" aria-label="Phóng to hình ảnh câu hỏi"><img alt="Hình minh họa cho câu ${pos+1}"></button>`
     const img=media.querySelector('img')
+    img.onload=()=>{
+      if(!img.isConnected) return
+      const isWide=img.naturalWidth/Math.max(1,img.naturalHeight)>=1.9
+      if(stage.classList.contains('media-wide')!==isWide){
+        stage.classList.toggle('media-wide',isWide)
+        fitChoices()
+      }
+    }
     img.onerror=()=>{
       if(!img.isConnected) return
-      media.innerHTML=`<div class="media-error">${icon('image',28)}<strong>Không tải được hình ảnh</strong><small>${escapeText(imgSrc)}</small></div>`
+      mediaOpen.hidden=true
+      const hint=imgSrc.startsWith('file:///') && location.protocol!=='file:'
+        ?'Trình duyệt chặn mở đường dẫn ổ đĩa khi chạy qua web/HTTP. Hãy mở trực tiếp TracNghiem.html hoặc dùng đường dẫn tương đối / URL.'
+        :imgSrc
+      media.innerHTML=`<div class="media-error">${icon('image',28)}<strong>Không tải được hình ảnh</strong><small>${escapeText(hint)}</small></div>`
     }
     img.src=imgSrc
   }else{
     media.hidden=true
+    mediaOpen.hidden=true
     media.innerHTML=''
   }
   choices.innerHTML=q.choices.map((answer,i)=>`
@@ -146,13 +162,14 @@ function render(focus=false) {
       <span class="choice-action">Chọn</span>
     </button>`).join('')
   for(const card of choices.children){
-    card.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse') highlight(card)})
+    card.addEventListener('pointermove',e=>{if(e.pointerType==='mouse' && !card.classList.contains('active')) highlight(card)})
+    card.addEventListener('pointerleave',()=>{if(document.activeElement!==card) card.classList.remove('active')})
     card.addEventListener('focus',()=>highlight(card))
+    card.addEventListener('blur',()=>card.classList.remove('active'))
   }
   if(s.picks[pos]===null) {
     feedback.hidden=true
     feedback.innerHTML=''
-    highlight(choices.firstElementChild)
   } else reveal()
   fitChoices()
   overview()
@@ -171,14 +188,14 @@ function countLines(node) {
 function fitChoices(){
   const labels=[...choices.querySelectorAll('.choice-text')]
   if(!labels.length || !choices.clientWidth) return
-  const hasMedia=Boolean(normalizeImage(current().image))
+  const sideMedia=stage.classList.contains('has-media') && !stage.classList.contains('media-wide')
   const longPrompt=current().text.length>175 || countLines(prompt)>=4
-  if(!hasMedia){
+  if(!sideMedia){
     choices.dataset.layout='cards'
     if(!longPrompt && labels.every(node=>countLines(node)<=2)) return
   }
   choices.dataset.layout='pairs'
-  if(choices.clientWidth<(hasMedia?440:630) || labels.some(node=>countLines(node)>3)){
+  if(choices.clientWidth<(sideMedia?440:630) || labels.some(node=>countLines(node)>3)){
     choices.dataset.layout='rows'
   }
 }
@@ -232,6 +249,10 @@ function choose(i){
     }
   })
 }
+function hasDeckProgress(d){
+  if(!d) return false
+  return d.session.order.length-tally(d).left>0 || d.session.position>0 || d.marks.length>0 || Boolean(d.backup)
+}
 function renderHome(){
   document.title='Trắc nghiệm'
   if(!deck){
@@ -252,20 +273,23 @@ function renderHome(){
   const total=deck.session.order.length
   const {right,wrong,left}=tally(deck)
   const done=total-left
+  const started=done>0 || deck.session.position>0
+  const canReset=hasDeckProgress(deck)
   const pct=total?Math.round(done/total*100):0
   const activeTitle=(deck.backup?'Ôn câu sai · ':'')+deck.name
-  const statusLabel=!left?'Đã hoàn thành':done?'Đang làm dở':'Sẵn sàng ôn tập'
-  const posLabel=!left?`${done}/${total} câu`:done?`Câu ${String(deck.session.position+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}`:`0 / ${total} câu`
-  const primaryLabel=!left?'Xem kết quả':done?'Tiếp tục ôn tập':'Bắt đầu ôn tập'
+  const statusLabel=!left?'Đã hoàn thành':started?'Đang làm dở':'Sẵn sàng ôn tập'
+  const posLabel=!left?`${done}/${total} câu`:started?`Câu ${String(deck.session.position+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}`:`0 / ${total} câu`
+  const primaryLabel=!left?'Xem kết quả':started?'Tiếp tục ôn tập':'Bắt đầu ôn tập'
   const marks=deck.marks.length?`<span class="stat">${icon('bookmark',16)}${deck.marks.length} đánh dấu</span>`:''
   const stats=done
     ?`<span class="stat stat-good">${icon('checkCircle',17)}${right} đúng</span><span class="stat stat-bad">${icon('xCircle',17)}${wrong} sai</span>${marks}`
     :`<span class="stat">${deck.id==='sample'?'Đề mẫu có sẵn':'Bộ đề đã lưu'} · Chưa làm câu nào</span>${marks}`
-  const secondary=!left && wrong
+  const retryWrong=!left && wrong
     ?`<button type="button" class="plain" data-action="retry">Ôn ${wrong} câu sai</button>`
-    :done
-      ?`<button type="button" class="plain" data-action="restart">${icon('reload',17)}Làm lại</button>`
-      :''
+    :''
+  const resetBtn=canReset
+    ?`<button type="button" class="plain" data-reset="${activeIdx}" title="Reset trạng thái câu hỏi">${icon('reload',17)}Reset</button>`
+    :''
   const backOrig=deck.backup && !(!left && wrong)
     ?'<button type="button" class="plain" data-action="restore">Về đề gốc</button>'
     :''
@@ -276,7 +300,7 @@ function renderHome(){
     <div class="resume-stats">${stats}</div>
     <div class="resume-actions">
       <button type="button" class="btn pill-light" data-action="resume">${primaryLabel}${icon('next',18)}</button>
-      ${secondary}${backOrig}
+      ${retryWrong}${resetBtn}${backOrig}
       <button type="button" class="plain resume-delete" data-remove="${activeIdx}">${icon('trash',17)}Xóa đề</button>
     </div>`
   $('#decks-count').textContent=`${state.decks.length} bộ đề`
@@ -285,14 +309,17 @@ function renderHome(){
     const progress=count?Math.round(answered/count*100):0
     const isActive=d===deck
     const tag=(isActive?'Đang mở':d.id==='sample'?'Đề mẫu':`${count} câu`)+(d.backup?' · Ôn câu sai':'')
-    const meta=!t.left?`Hoàn thành · ${t.right}/${count}`:answered?`Đã làm ${answered}/${count}`:`Chưa làm · ${count} câu`
+    const meta=!t.left?`Hoàn thành · ${t.right}/${count}`:answered?`Đã làm ${answered}/${count}`:d.session.position>0?`Đang ở câu ${d.session.position+1}/${count}`:`Chưa làm · ${count} câu`
     const trailing=answered
       ?`<span class="deck-card-nums"><span class="correct">${icon('checkCircle',15)}${t.right}</span><span class="wrong">${icon('xCircle',15)}${t.wrong}</span></span>`
       :`<span class="deck-go" aria-hidden="true">Mở${icon('next',16)}</span>`
     return `<li><article class="deck-card${isActive?' is-active':''}">
       <div class="deck-card-top">
         <span class="deck-tag">${tag}</span>
-        <button type="button" class="icon-btn deck-delete" data-remove="${i}" aria-label="Xóa ${escapeText(d.name)}">${icon('trash',18)}</button>
+        <div class="deck-card-actions">
+          ${hasDeckProgress(d)?`<button type="button" class="icon-btn deck-reset" data-reset="${i}" aria-label="Reset trạng thái ${escapeText(d.name)}" title="Reset trạng thái câu hỏi">${icon('reload',17)}</button>`:''}
+          <button type="button" class="icon-btn deck-delete" data-remove="${i}" aria-label="Xóa ${escapeText(d.name)}">${icon('trash',18)}</button>
+        </div>
       </div>
       <h3><button type="button" class="deck-open" data-deck="${i}">${escapeText(d.name)}</button></h3>
       <div class="deck-card-foot">
@@ -441,6 +468,26 @@ function restart(){
     <p class="sub">Tiến độ của đề “${escapeText(deck.name)}” sẽ được đặt lại. Những câu đã đánh dấu vẫn được giữ.</p>
     <div class="foot row"><button class="btn outline" data-action="close">Hủy</button><button class="btn primary" data-action="again">Làm lại</button></div>
   `)
+}
+function resetDeck(i){
+  const d=state.decks[i]
+  if(!d) return
+  dialog('Reset trạng thái câu hỏi?',`
+    <p class="sub">Toàn bộ đáp án đã chọn, vị trí câu hiện tại và câu đã đánh dấu của đề “${escapeText(d.name)}” sẽ được đặt lại về ban đầu.</p>
+    <div class="foot row"><button class="btn outline" data-action="close">Hủy</button><button class="btn primary" data-confirm-reset="${i}">Reset</button></div>
+  `)
+}
+function confirmReset(i){
+  const d=state.decks[i]
+  if(!d) return
+  d.session=startSession(d.questions)
+  d.marks=[]
+  delete d.backup
+  save()
+  modal.close()
+  if(view==='home') renderHome()
+  else if(d===deck) render(true)
+  notify('Đã reset trạng thái câu hỏi.')
 }
 function again(){
   deck.session=startSession(deck.questions)
@@ -904,6 +951,8 @@ document.addEventListener('click',event=>{
   else if(data.jump!=null) go(+data.jump)
   else if(data.filter) questionList(data.filter)
   else if(data.deck!=null) openDeck(state.decks[+data.deck])
+  else if(data.reset!=null) resetDeck(+data.reset)
+  else if(data.confirmReset!=null) confirmReset(+data.confirmReset)
   else if(data.remove!=null) removeDeck(+data.remove)
   else if(data.delete!=null) confirmRemove(+data.delete)
   else if(data.action) actions[data.action]?.()
@@ -921,7 +970,10 @@ document.addEventListener('keydown',event=>{
   else if(key==='ARROWRIGHT') next()
   else if(key==='ENTER' && (!event.target.closest('button') || event.target.closest('.choice.set'))){
     if(deck.session.picks[deck.session.position]!==null) next()
-    else choose(Number($('.choice.active')?.dataset.choice))
+    else {
+      const active=$('.choice.active')
+      if(active) choose(+active.dataset.choice)
+    }
   }
   else return
   event.preventDefault()
