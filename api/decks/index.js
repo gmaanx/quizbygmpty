@@ -6,6 +6,7 @@ import {
   MIN_TTL_DAYS,
   HttpError,
   buildQr,
+  findRedisEnv,
   generateCode,
   getStore,
   handleError,
@@ -19,13 +20,12 @@ export function createDecksHandler(storeFactory = getStore) {
   return async function handler(req, res) {
     try {
       if (req.method === 'GET') {
-        const hasRedis = Boolean(
-          (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) ||
-          (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN)
-        )
+        const hasRedis = Boolean(findRedisEnv())
+        const redisKeys = Object.keys(process.env).filter(k => /REDIS|KV_/.test(k))
         return sendJson(res, 200, {
           ok: true,
           storage: hasRedis ? 'upstash' : process.env.VERCEL ? 'unconfigured' : 'memory',
+          detectedEnvKeys: redisKeys,
           defaultTtlDays: DEFAULT_TTL_DAYS,
           minTtlDays: MIN_TTL_DAYS,
           maxTtlDays: MAX_TTL_DAYS,

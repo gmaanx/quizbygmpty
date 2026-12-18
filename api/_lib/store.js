@@ -224,9 +224,24 @@ export function createMemoryStore(nowFn = () => Date.now()) {
   }
 }
 
+export function findRedisEnv(env = process.env) {
+  let url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL || ''
+  let token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN || ''
+  if (!url || !token) {
+    for (const key of Object.keys(env)) {
+      const value = env[key]
+      if (!value) continue
+      if (!url && /(KV_REST_API_URL|REDIS_REST_URL)$/.test(key)) url = value
+      if (!token && /(KV_REST_API_TOKEN|REDIS_REST_TOKEN)$/.test(key) && !/READ_ONLY/.test(key)) token = value
+    }
+  }
+  return url && token ? { url, token } : null
+}
+
 export function getStore(env = process.env) {
-  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL
-  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN
+  const found = findRedisEnv(env)
+  const url = found?.url
+  const token = found?.token
   if (url && token) return createUpstashStore(url, token)
   if (env.VERCEL || env.NODE_ENV === 'production') {
     throw new HttpError(
