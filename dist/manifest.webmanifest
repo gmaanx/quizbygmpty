@@ -1,0 +1,19 @@
+{
+  "name": "Ôn thi trắc nghiệm",
+  "short_name": "Trắc nghiệm",
+  "lang": "vi",
+  "description": "Nhập đề trắc nghiệm từ CSV, mở khóa bằng mã ID hoặc QR và ôn tập ngay trên điện thoại.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eff4e7",
+  "theme_color": "#eff4e7",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

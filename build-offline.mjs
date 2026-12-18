@@ -9,13 +9,13 @@ const styles = read('style.css').replace(/url\((fonts\/[\w.-]+\.ttf)\)/g, (_, fi
   return 'url(data:font/ttf;base64,' + content.toString('base64') + ')'
 })
 // The inline script uses no module requests, so it can open directly from disk.
-const script = ['quiz.js', 'icons.js', 'app.js']
+const script = ['quiz.js', 'icons.js', 'storage.js', 'app.js']
   .map(path => read(path).replace(/^import .*$/gm,'').replace(/^export /gm,''))
   .join('\n;\n')
-  .replace('crypto.randomUUID()', "(globalThis.crypto?.randomUUID?.() ?? 'deck-' + Date.now().toString(36))")
+  .replaceAll('crypto.randomUUID()', "(globalThis.crypto?.randomUUID?.() ?? 'deck-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8))")
 if(/<\/script/i.test(script)) throw Error('Không thể nhúng chuỗi đóng thẻ script.')
 const html = read('index.html')
-  .replace(/^ *<link rel="preload".*\n/m,'')
+  .replace(/^ *<link rel="(?:preload|manifest|icon|apple-touch-icon)".*\r?\n/gm,'')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style>\n/*\n' + fonts + '\n*/\n' + styles + '\n</style>')
   .replace(/^ *<script type="module".*\n/m,'')
   .replace('</body>', () => '<script>\n(() => {\n"use strict";\n' + script + '\n})();\n</script>\n</body>')

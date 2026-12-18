@@ -4,8 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#eff4e7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Trắc nghiệm">
   <title>Trắc nghiệm</title>
-  <meta name="description" content="Nhập đề trắc nghiệm từ CSV, xem lời giải sau mỗi câu và luyện lại những câu sai.">
+  <meta name="description" content="Nhập đề trắc nghiệm từ CSV, mở khóa bằng mã ID hoặc QR, xem lời giải sau mỗi câu và luyện lại những câu sai.">
   <style>
 /*
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
@@ -250,9 +254,11 @@ kbd svg.icon{width:15px;height:15px}
   .choice:hover:not(.set){transform:translateY(-5px);box-shadow:0 12px 24px -14px #14382359}
   .deck-card:has(.deck-open:hover){transform:translateY(-3px);box-shadow:0 12px 24px -16px #14382359}
   .deck-card.is-active:has(.deck-open:hover){box-shadow:inset 0 0 0 1.5px var(--forest),0 12px 24px -16px #14382359}
-  .deck-reset:hover{background:#c5d8b4;color:var(--forest)}
+  .deck-share:hover,.deck-reset:hover{background:#c5d8b4;color:var(--forest)}
   .deck-delete:hover{background:#f1dbce;color:var(--bad)}
   .deck-add:hover{background:var(--soft);border-color:var(--forest);transform:translateY(-2px)}
+  .attach-btn:hover{background:#d7e5c8;color:var(--forest)}
+  .danger-link:hover{color:#843628}
 }
 /* Home view */
 .home-bar{display:flex;align-items:center;justify-content:flex-end;gap:16px}
@@ -262,7 +268,7 @@ kbd svg.icon{width:15px;height:15px}
 .home-lead{margin-top:14px;max-width:46ch;font-size:1.02rem;line-height:1.62;color:var(--muted);text-wrap:pretty}
 .home-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:24px}
 .home-tools .btn{min-height:44px;padding-inline:20px}
-.home-note{font-size:.88rem;color:var(--muted)}
+.home-sample-dl{color:var(--muted);min-height:42px}
 .resume-card{background:var(--forest);color:#f6faef;border-radius:var(--round);padding:clamp(22px,2.4vw,30px);display:flex;flex-direction:column;gap:15px;min-width:0}
 .resume-card :focus-visible{outline-color:var(--pill)}
 .resume-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.875rem;font-weight:700;color:#c7dec1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
@@ -274,10 +280,10 @@ kbd svg.icon{width:15px;height:15px}
 .resume-stats .stat .icon{width:17px;height:17px;stroke-width:2}
 .resume-stats .stat-good{color:var(--pill)}
 .resume-stats .stat-bad{color:#f6c7b6}
-.resume-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:4px}
-.btn.pill-light{background:var(--pill);color:#12341e;min-height:44px;padding-inline:22px;--liq-bg:#0d2d1b;--liq-fg:var(--pill);--liq-crest:rgba(227,241,200,.65);--liq-ring:var(--pill)}
-.resume-actions .plain{color:#d8ead2;min-height:40px;font-size:.93rem}
-.resume-actions .resume-delete{color:#f3c5b5;margin-left:auto}
+.resume-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:4px}
+.btn.pill-light{background:var(--pill);color:#12341e;min-height:44px;padding-inline:19px;--liq-bg:#0d2d1b;--liq-fg:var(--pill);--liq-crest:rgba(227,241,200,.65);--liq-ring:var(--pill)}
+.resume-actions .plain{color:#d8ead2;min-height:40px;font-size:.9rem;gap:6px}
+.resume-actions .resume-delete{color:#f3c5b5}
 .deck-section{padding-top:clamp(28px,4.4vh,42px)}
 .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:18px}
 .section-head h2{font-size:clamp(1.22rem,1.8vw,1.44rem);letter-spacing:-.028em;line-height:1.3}
@@ -293,8 +299,8 @@ kbd svg.icon{width:15px;height:15px}
 .deck-open{display:block;width:100%;text-align:left;font-weight:700;color:inherit}
 .deck-open::after{content:'';position:absolute;inset:0;border-radius:inherit}
 .deck-card-actions{display:flex;align-items:center;gap:2px;margin:-4px -6px -4px 0}
-.deck-reset,.deck-delete{position:relative;z-index:1;width:34px;height:34px}
-.deck-reset{color:#3c5838}
+.deck-share,.deck-reset,.deck-delete{position:relative;z-index:1;width:34px;height:34px}
+.deck-share,.deck-reset{color:#3c5838}
 .deck-delete{color:#7c493c}
 .deck-card-foot{margin-top:auto;display:grid;gap:9px;padding-top:6px}
 .mini-track{height:6px;border-radius:10px;background:#c5d8b4;overflow:clip}
@@ -319,7 +325,10 @@ dialog{color:var(--ink);background:#f8fbf3;border:none;max-height:90dvh;width:mi
 dialog::backdrop{background:rgba(15,36,21,.4);backdrop-filter:blur(4px)}
 dialog:not(.drawer)[open]{animation:enter .225s ease}
 dialog.lightbox{width:min(1140px,100% - 32px);max-height:92dvh}
-.lightbox-frame{margin-top:14px;border-radius:16px;background:#ffffff;border:1px solid var(--line);padding:14px;display:flex;align-items:center;justify-content:center}
+dialog.sharer{width:min(468px,100% - 28px)}
+dialog.unlocker{width:min(440px,100% - 28px)}
+dialog code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--soft);padding:1px 6px;border-radius:6px;color:var(--forest)}
+.lightbox-frame{margin-top:14px;border-radius:16px;background:#ffffff;border:1px solid var(--line);padding:14px;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pan-x pan-y pinch-zoom}
 .lightbox-frame img{display:block;max-width:100%;max-height:78dvh;width:auto;height:auto;object-fit:contain;border-radius:8px}
 dialog.drawer{margin:0;inset:0 auto 0 0;width:min(420px,88vw);max-width:none;height:100dvh;max-height:none;border-radius:0 24px 24px 0;overflow:hidden;box-shadow:0 28px 96px #102c2044;opacity:0;transition-property:opacity,transform,display,overlay;transition-duration:.34s;transition-timing-function:cubic-bezier(.22,1,.36,1);transition-behavior:allow-discrete}
 dialog.drawer::backdrop{background-color:rgba(15,36,21,0);backdrop-filter:blur(0px);transition-property:background-color,backdrop-filter,display,overlay;transition-duration:.3s;transition-timing-function:ease;transition-behavior:allow-discrete}
@@ -348,6 +357,7 @@ dialog.drawer[open]:not([data-closing])::backdrop{background-color:rgba(15,36,21
 .modal-head .icon-btn{margin:-3px -7px -3px 0}
 .modal-head h2{letter-spacing:-.035em;line-height:1.3;font-size:1.62rem}
 .sub{font-size:.955rem;line-height:1.58;color:#506349}
+.sub+.sub{margin-top:10px}
 .foot{border-top:1px solid var(--line);margin-top:23px;padding-top:20px}
 .foot.row{justify-content:flex-end;gap:22px}
 .foot .btn,.result-actions .btn{min-height:44px}
@@ -375,6 +385,33 @@ textarea{resize:vertical;min-height:113px}
 #filename{max-width:100%}
 .field-label{font-size:.94rem;font-weight:bold;margin:16px 0 7px}
 #message{margin-top:12px;font-size:.95rem;font-weight:700}
+.attach-box{margin-top:14px;padding:13px 16px;border-radius:14px;background:#eef4e6;border:1px solid var(--line);display:grid;gap:7px}
+.attach-box.is-warn{background:#f9ebe4;border-color:#e5c3b4;margin-top:16px}
+.attach-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.94rem}
+.attach-opt{font-size:.8rem;font-weight:700;color:var(--muted)}
+.attach-hint{font-size:.865rem;line-height:1.5;color:#4f6349}
+.attach-box.is-warn .attach-hint{color:#774134}
+.attach-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:2px}
+.attach-btn{padding:6px 13px;min-height:36px;border-radius:100px;background:#e1ebd5;color:var(--forest);font-size:.865rem;gap:6px}
+.attach-box.is-warn .attach-btn{background:#ffffff;color:#7c3829;box-shadow:inset 0 0 0 1px #dfb5a3}
+.attach-clear{font-size:.85rem;color:var(--bad);min-height:34px}
+.attach-status{font-size:.87rem;font-weight:700;color:var(--muted);line-height:1.45}
+.attach-status.warn{color:#8c4b1e}
+.share-box{margin-top:18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.qr-frame{width:min(232px,70vw);aspect-ratio:1;padding:12px;border-radius:20px;background:#ffffff;border:1px solid var(--line);display:grid;place-items:center}
+.qr-svg{width:100%;height:100%;display:block}
+.share-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(1.75rem,4vw,2.2rem);font-weight:700;letter-spacing:.2em;padding-left:.2em;line-height:1.2;color:var(--forest);font-variant-numeric:tabular-nums;user-select:all}
+.share-meta{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.share-dev-note{font-size:.82rem;color:#6c7d65;max-width:34ch}
+.share-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:4px;width:100%}
+.share-actions .btn{min-height:42px;padding:7px 16px;font-size:.9rem;gap:7px}
+.share-foot-left{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.share-foot-left .plain{font-size:.9rem;gap:6px}
+.danger-link{color:var(--bad)}
+.share-size{font-size:.89rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+#share-error,#unlock-error{margin-top:12px;font-size:.92rem;font-weight:700;line-height:1.45}
+.code-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1.45rem;font-weight:700;letter-spacing:.2em;text-align:center;text-transform:uppercase;padding:14px 16px}
+.code-input::placeholder{font-weight:400;letter-spacing:.06em;font-size:1.02rem;color:#7b8f74;text-transform:none}
 .empty{padding:25px 4px;color:var(--muted)}
 .matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(49px,1fr));gap:10px;padding:3px}
 .tile{border-radius:10px;background:#e5ecd9;min-height:45px;position:relative;font-size:1rem}
@@ -392,7 +429,7 @@ textarea{resize:vertical;min-height:113px}
 .score .row{margin-top:14px;justify-content:center;gap:22px}
 .score .count{font-weight:700}
 .result-actions{display:grid;gap:12px}
-#toast{font-size:.95rem;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:8;min-width:230px;width:max-content;max-width:90vw;background:#183b27;color:white;padding:12px 21px;text-align:center;border-radius:15px;box-shadow:0 5px 25px #23351b15}
+#toast{font-size:.93rem;line-height:1.45;overflow-wrap:anywhere;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:8;min-width:230px;width:max-content;max-width:90vw;background:#183b27;color:white;padding:12px 19px;text-align:center;border-radius:15px;box-shadow:0 5px 25px #23351b15}
 
 @media(min-width:901px) and (max-height:780px){
   main{padding-block:24px}
@@ -464,7 +501,8 @@ textarea{resize:vertical;min-height:113px}
   .header-controls .btn{padding-inline:15px;min-height:39px}
   .btn{font-size:.91rem;padding-inline:16px;gap:7px;min-height:40px}
   .btn .icon{width:18px;height:18px}
-  main{padding:18px 0 34px}
+  main{padding:18px 0 calc(28px + env(safe-area-inset-bottom))}
+  main:has(#quiz:not([hidden])){padding-bottom:0}
   #deck-name{font-size:1.06rem}
   .toolbar{column-gap:7px}
   .status{gap:12px}
@@ -493,11 +531,16 @@ textarea{resize:vertical;min-height:113px}
   #feedback>.icon{width:21px;height:21px}
   .feedback-head{font-size:1rem}
   #feedback p{font-size:.96rem;margin-left:-29px;margin-top:9px}
-  .navigation{gap:6px;margin-top:20px}
-  .navigation .btn{min-height:44px;font-size:.94rem;gap:4px;padding-inline:15px}
-  #next{padding-right:11px}
-  #prev{padding-left:11px}
-  #panel{padding:22px}
+  .navigation{position:sticky;bottom:0;z-index:4;gap:10px;margin:20px -5vw 0;padding:12px 5vw calc(12px + env(safe-area-inset-bottom));background:rgba(239,244,231,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+  .navigation .btn{min-height:46px;font-size:.95rem;gap:5px;padding-inline:17px}
+  #next{padding-right:13px}
+  #prev{padding-left:13px}
+  #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+  dialog.lightbox{width:calc(100% - 20px)}
+  .lightbox-frame{padding:8px;border-radius:12px}
+  .share-actions .btn{flex:1 1 auto;padding-inline:12px;font-size:.87rem}
+  .share-foot-left{gap:2px 12px}
+  #panel{padding:20px}
   #drawer-panel{padding:22px 20px 18px}
   .tab{padding:7px 11px}
   .modal-head h2{font-size:1.36rem}
@@ -598,10 +641,10 @@ textarea{resize:vertical;min-height:113px}
       <section class="home-hero">
         <div class="home-intro">
           <h1 id="home-title" tabindex="-1">Ôn thi trắc nghiệm</h1>
-          <p class="home-lead">Luyện tập từ tệp CSV hoặc bảng Excel, xem lời giải sau mỗi câu và ôn lại riêng những câu đã làm sai.</p>
+          <p class="home-lead">Luyện tập từ tệp CSV hoặc mở khóa bộ đề bằng mã ID và QR, xem lời giải sau mỗi câu và ôn lại riêng những câu sai.</p>
           <div class="home-tools">
-            <button type="button" class="btn outline" data-action="download"><span data-icon="download"></span>Tải CSV mẫu</button>
-            <span class="home-note">Lưu đề &amp; tiến độ trên trình duyệt</span>
+            <button type="button" class="btn outline" data-action="unlock"><span data-icon="key"></span>Mở bằng mã ID</button>
+            <button type="button" class="plain home-sample-dl" data-action="download"><span data-icon="download"></span>Tải CSV mẫu</button>
           </div>
         </div>
         <article class="resume-card" id="resume-card"></article>
@@ -828,21 +871,128 @@ const shapes = {
   keyboard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m4 0h.1m4 0h.1m4 0h.1M6 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/>',
   home: '<path d="M3 11 12 3.5 21 11"/><path d="M5.5 8.9V19.5a1.5 1.5 0 0 0 1.5 1.5h3.5v-5.5h3V21H17a1.5 1.5 0 0 0 1.5-1.5V8.9"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/>'
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/>',
+  share: '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 13.3 7.4 4.4m0-11.4-7.4 4.4"/>',
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M6.5 6.5h.01M17.5 6.5h.01M6.5 17.5h.01M14 14h3v3h-3zM21 14v2.5M14 21h3M21 19.5V21h-1.5"/>',
+  key: '<circle cx="8" cy="14" r="4"/><path d="M11 11 20 4m-3 2.3 2 2m-4.8-.1 1.9 1.9"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7.1 0l-2.8 2.8a5 5 0 0 0 7.1 7.1l1.5-1.5"/>'
 }
 const icon = (name, size=20) => `<svg width="${size}" height="${size}" class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">${shapes[name]}</svg>`
+
+;
+const idbName = 'ontap.db.v1'
+const idbStore = 'kv'
+const idbKey = 'state'
+const legacyStorageKey = 'ontap.quizzes.v1'
+let idbPromise = null
+
+function openQuizDb() {
+  if (idbPromise) return idbPromise
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null)
+  idbPromise = new Promise(resolve => {
+    try {
+      const req = indexedDB.open(idbName, 1)
+      req.onupgradeneeded = () => {
+        const db = req.result
+        if (!db.objectStoreNames.contains(idbStore)) db.createObjectStore(idbStore)
+      }
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => { idbPromise = null; resolve(null) }
+    } catch {
+      idbPromise = null
+      resolve(null)
+    }
+  })
+  return idbPromise
+}
+
+function idbGet(db) {
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction(idbStore, 'readonly')
+      const req = tx.objectStore(idbStore).get(idbKey)
+      req.onsuccess = () => resolve(req.result ?? null)
+      req.onerror = () => resolve(null)
+    } catch {
+      resolve(null)
+    }
+  })
+}
+
+function idbPut(db, data) {
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction(idbStore, 'readwrite')
+      tx.objectStore(idbStore).put(data, idbKey)
+      tx.oncomplete = () => resolve(true)
+      tx.onerror = () => resolve(false)
+      tx.onabort = () => resolve(false)
+    } catch {
+      resolve(false)
+    }
+  })
+}
+
+async function readStoredState() {
+  const db = await openQuizDb()
+  if (db) {
+    const saved = await idbGet(db)
+    if (Array.isArray(saved?.decks)) return saved
+  }
+  try {
+    const raw = localStorage.getItem(legacyStorageKey)
+    if (!raw) return null
+    const saved = JSON.parse(raw)
+    if (!Array.isArray(saved?.decks)) return null
+    if (db) {
+      idbPut(db, saved).then(ok => {
+        if (ok) {
+          try { localStorage.removeItem(legacyStorageKey) } catch {}
+        }
+      })
+    }
+    return saved
+  } catch {
+    return null
+  }
+}
+
+async function writeStoredState(data) {
+  const db = await openQuizDb()
+  if (db) {
+    const ok = await idbPut(db, data)
+    if (ok) {
+      try { localStorage.removeItem(legacyStorageKey) } catch {}
+      return true
+    }
+  }
+  try {
+    localStorage.setItem(legacyStorageKey, JSON.stringify(data))
+    return true
+  } catch {
+    return false
+  }
+}
 
 ;
 
 
 
+
 const $ = q=>document.querySelector(q)
 const escapeText = text=>String(text).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
-const storageKey='ontap.quizzes.v1'
-const makeDeck=(id,name,questions)=>({id,name,questions,marks:[],session:startSession(questions)})
+const shareAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const shareCodeRe=new RegExp(`^[${shareAlphabet}]{6}$`)
+const shareTtlOptions=[1,3,7,14,30]
+const shareMaxBytes=3_800_000
+const maxImageDim=1400
+const makeDeck=(id,name,questions,images={})=>({id,name,questions,images,marks:[],session:startSession(questions)})
 const makeSample=()=>makeDeck('sample','Hệ Mặt Trời',sample.map(makeQuestion))
-const state=load()
-let deck=state.decks.find(d=>d.id===state.active) || state.decks[0] || null
+let state={decks:[],active:null,sound:false}
+let deck=null
+let booted=false
 const modal=$('#modal')
 const drawer=$('#drawer')
 const listBtn=$('#list')
@@ -854,15 +1004,245 @@ const mediaOpen=$('#media-open')
 const choices=$('#choices')
 const feedback=$('#feedback')
 const prompt=$('#prompt')
-let view=location.hash==='#quiz' && deck?'quiz':'home'
+let view='home'
 let toastTimer, ctx
 
-function load(){
+const isCloudAvailable=()=>location.protocol==='http:' || location.protocol==='https:'
+function cleanShareCode(raw){
+  let text=String(raw??'').trim()
+  if(!text) return ''
   try{
-    const saved=JSON.parse(localStorage.getItem(storageKey))
-    if(Array.isArray(saved?.decks)) return saved
+    if(/^https?:\/\//i.test(text)){
+      const u=new URL(text)
+      text=u.searchParams.get('id') || u.searchParams.get('code') || u.pathname.split('/').pop() || ''
+    }else if(/[?&](id|code)=/i.test(text)){
+      const m=text.match(/[?&](?:id|code)=([^&#]+)/i)
+      if(m) text=decodeURIComponent(m[1])
+    }
+  }catch{return ''}
+  const cleaned=text.toUpperCase().replace(/[\s_-]+/g,'')
+  return shareCodeRe.test(cleaned)?cleaned:''
+}
+const formatShareCode=code=>code.length===6?code.slice(0,3)+' '+code.slice(3):code
+function imageBasename(raw){
+  let s=String(raw??'').trim()
+  if(!s || /^data:/i.test(s)) return ''
+  if(s.startsWith('asset:')) s=s.slice(6)
+  s=s.split(/[?#]/)[0]
+  const seg=s.split(/[\\/]/).pop() || ''
+  try{return decodeURIComponent(seg).trim().toLowerCase()}catch{return seg.trim().toLowerCase()}
+}
+function isUnresolvedLocalImage(raw){
+  const s=String(raw??'').trim()
+  if(!s) return false
+  if(s.startsWith('asset:') || /^https?:\/\//i.test(s) || /^data:/i.test(s)) return false
+  return true
+}
+function resolveImage(q,d=deck){
+  const raw=String(q?.image??'').trim()
+  if(!raw) return ''
+  if(raw.startsWith('asset:')) return d?.images?.[raw.slice(6)] || ''
+  return normalizeImage(raw)
+}
+function collectNeededImages(questions){
+  const needed=new Set()
+  for(const q of questions){
+    if(isUnresolvedLocalImage(q.image)){
+      const base=imageBasename(q.image)
+      if(base) needed.add(base)
+    }
+  }
+  return [...needed]
+}
+function fileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>resolve(String(reader.result||''))
+    reader.onerror=()=>reject(new Error('read'))
+    reader.readAsDataURL(file)
+  })
+}
+function loadImageEl(src){
+  return new Promise((resolve,reject)=>{
+    const img=new Image()
+    img.onload=()=>resolve(img)
+    img.onerror=()=>reject(new Error('decode'))
+    img.src=src
+  })
+}
+async function compressImageFile(file){
+  const orig=await fileToDataUrl(file)
+  if(!/^data:image\//i.test(orig) || /^data:image\/(svg\+xml|gif);/i.test(orig)) return orig
+  let img
+  try{img=await loadImageEl(orig)}catch{return orig}
+  const w=img.naturalWidth || img.width
+  const h=img.naturalHeight || img.height
+  if(!w || !h) return orig
+  const scale=Math.min(1,maxImageDim/Math.max(w,h))
+  const tw=Math.max(1,Math.round(w*scale))
+  const th=Math.max(1,Math.round(h*scale))
+  const canvas=document.createElement('canvas')
+  canvas.width=tw; canvas.height=th
+  const g=canvas.getContext('2d')
+  if(!g) return orig
+  g.drawImage(img,0,0,tw,th)
+  let best=orig
+  try{
+    const webp=canvas.toDataURL('image/webp',0.82)
+    if(webp.startsWith('data:image/webp;') && webp.length<best.length) best=webp
   }catch{}
-  return {decks:[makeSample()],active:'sample',sound:false}
+  if(!best.startsWith('data:image/webp;') && (file.type!=='image/png' || scale<1 || orig.length>250_000)){
+    try{
+      const jc=document.createElement('canvas')
+      jc.width=tw; jc.height=th
+      const jg=jc.getContext('2d')
+      if(jg){
+        jg.fillStyle='#ffffff'
+        jg.fillRect(0,0,tw,th)
+        jg.drawImage(img,0,0,tw,th)
+        const jpg=jc.toDataURL('image/jpeg',0.84)
+        if(jpg.startsWith('data:image/jpeg;') && jpg.length<best.length) best=jpg
+      }
+    }catch{}
+  }
+  return best
+}
+function addImageFilesToMap(fileMap,fileList){
+  for(const f of fileList || []){
+    if(!f?.name) continue
+    const base=f.name.trim().toLowerCase()
+    if(/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(base) || f.type?.startsWith('image/')){
+      fileMap.set(base,f)
+    }
+  }
+}
+async function attachImagesToQuestions(questions,existingImages,fileMap){
+  const images={...(existingImages||{})}
+  const keyByBase=new Map()
+  const usedKeys=new Set(Object.keys(images))
+  let matched=0
+  const missingSet=new Set()
+  for(const q of questions){
+    if(!isUnresolvedLocalImage(q.image)) continue
+    const base=imageBasename(q.image)
+    if(!base) continue
+    const file=fileMap.get(base)
+    if(!file){missingSet.add(base);continue}
+    let key=keyByBase.get(base)
+    if(!key){
+      let candidate=base.replace(/[^\w.-]+/g,'_').replace(/^\.+/,'').slice(0,100) || 'img'
+      if(candidate==='__proto__' || candidate==='constructor' || candidate==='prototype') candidate='img_'+candidate
+      const stem=candidate
+      let n=2
+      while(usedKeys.has(candidate)) candidate=`${stem.slice(0,92)}_${n++}`
+      images[candidate]=await compressImageFile(file)
+      usedKeys.add(candidate)
+      keyByBase.set(base,candidate)
+      key=candidate
+    }
+    q.image='asset:'+key
+    matched++
+  }
+  return {matched,uniqueMatched:keyByBase.size,missing:[...missingSet],images}
+}
+function formatBytes(bytes){
+  if(bytes<1024) return bytes+' B'
+  if(bytes<1024*1024) return (bytes/1024).toFixed(bytes<102400?1:0).replace('.',',')+' KB'
+  return (bytes/(1024*1024)).toFixed(2).replace('.',',')+' MB'
+}
+function formatExpiry(ts){
+  if(!Number.isFinite(ts)) return ''
+  const diff=Math.max(0,ts-Date.now())
+  const hours=Math.round(diff/3600000)
+  const rel=hours<1?'sắp hết hạn':hours<24?`còn ${hours} giờ`:`còn ${Math.ceil(diff/86400000)} ngày`
+  try{
+    const dt=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(ts))
+    return `Hết hạn ${dt} (${rel})`
+  }catch{return rel}
+}
+function renderQrSvg(qr,code){
+  if(!qr || !Number.isInteger(qr.size) || qr.size<21 || qr.size>177) return ''
+  if(typeof qr.bits!=='string' || qr.bits.length!==qr.size*qr.size || !/^[01]+$/.test(qr.bits)) return ''
+  const n=qr.size, pad=2, total=n+pad*2
+  let d=''
+  for(let y=0;y<n;y++){
+    const row=y*n
+    for(let x=0;x<n;x++){
+      if(qr.bits[row+x]==='1') d+=`M${x+pad} ${y+pad}h1v1h-1z`
+    }
+  }
+  return `<svg class="qr-svg" viewBox="0 0 ${total} ${total}" role="img" aria-label="Mã QR mở khóa bộ đề ${escapeText(code)}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${d}" fill="#122f1e"/></svg>`
+}
+function downloadQrPng(qr,code,name){
+  if(!qr || !Number.isInteger(qr.size) || typeof qr.bits!=='string') return
+  const size=512, topPad=36, bottomArea=78, qrBox=size-topPad-bottomArea
+  const n=qr.size, quiet=2, cell=Math.floor(qrBox/(n+quiet*2))
+  const actual=cell*(n+quiet*2)
+  const ox=Math.floor((size-actual)/2), oy=topPad+Math.floor((qrBox-actual)/2)
+  const canvas=document.createElement('canvas')
+  canvas.width=size; canvas.height=size
+  const g=canvas.getContext('2d')
+  if(!g) return
+  g.fillStyle='#ffffff'
+  g.fillRect(0,0,size,size)
+  g.fillStyle='#122f1e'
+  for(let y=0;y<n;y++){
+    for(let x=0;x<n;x++){
+      if(qr.bits[y*n+x]==='1') g.fillRect(ox+(x+quiet)*cell,oy+(y+quiet)*cell,cell,cell)
+    }
+  }
+  g.textAlign='center'
+  g.textBaseline='middle'
+  g.font='700 28px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+  g.fillText(formatShareCode(code),size/2,size-46)
+  g.fillStyle='#51664e'
+  g.font='400 14px Manrope, system-ui, sans-serif'
+  const label=String(name||'').slice(0,44)
+  if(label) g.fillText(label,size/2,size-20)
+  canvas.toBlob(blob=>{
+    if(!blob) return
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(blob)
+    a.download=`QR-${code}.png`
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  },'image/png')
+}
+async function copyText(text,okMsg){
+  try{
+    if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(text)
+      notify(okMsg)
+      return
+    }
+  }catch{}
+  try{
+    const ta=document.createElement('textarea')
+    ta.value=text
+    ta.setAttribute('readonly','')
+    ta.style.cssText='position:fixed;opacity:0;pointer-events:none'
+    document.body.append(ta)
+    ta.select()
+    const ok=document.execCommand('copy')
+    ta.remove()
+    if(ok){notify(okMsg);return}
+  }catch{}
+  notify('Không thể sao chép tự động. Hãy sao chép thủ công.')
+}
+function buildSharePayload(d){
+  const used={}
+  for(const q of d.questions){
+    if(typeof q.image==='string' && q.image.startsWith('asset:')){
+      const k=q.image.slice(6)
+      if(d.images?.[k]) used[k]=d.images[k]
+    }
+  }
+  const questions=d.questions.map(q=>({
+    text:q.text,choices:q.choices,key:q.key,explain:q.explain||'',image:q.image||''
+  }))
+  return {name:d.name,questions,images:used}
 }
 function notify(message){
   const toast=$('#toast')
@@ -872,11 +1252,10 @@ function notify(message){
   toastTimer=setTimeout(()=>toast.hidden=true,4000)
 }
 function save(){
-  try{
-    localStorage.setItem(storageKey, JSON.stringify(state))
-  }catch{
-    notify('Trình duyệt không lưu được tiến độ. Hãy giữ lại tệp đề gốc.')
-  }
+  if(!booted) return
+  writeStoredState(state).then(ok=>{
+    if(!ok) notify('Trình duyệt không lưu được tiến độ. Hãy giữ lại tệp đề gốc.')
+  })
 }
 function showSound(){
   const title=state.sound?'Tắt âm thanh':'Bật âm thanh'
@@ -960,7 +1339,7 @@ function render(focus=false) {
   $('#copy').classList.remove('appear')
   void $('#copy').offsetWidth
   $('#copy').classList.add('appear')
-  const imgSrc=normalizeImage(q.image)
+  const imgSrc=resolveImage(q)
   stage.classList.toggle('has-media',Boolean(imgSrc))
   stage.classList.remove('media-wide')
   if(imgSrc){
@@ -980,7 +1359,7 @@ function render(focus=false) {
       if(!img.isConnected) return
       mediaOpen.hidden=true
       const hint=imgSrc.startsWith('file:///') && location.protocol!=='file:'
-        ?'Trình duyệt chặn mở đường dẫn ổ đĩa khi chạy qua web/HTTP. Hãy mở trực tiếp TracNghiem.html hoặc dùng đường dẫn tương đối / URL.'
+        ?'Trình duyệt chặn mở đường dẫn ổ đĩa khi chạy qua web. Hãy mở trực tiếp TracNghiem.html, hoặc bấm Chia sẻ / Nhập lại đề kèm thư mục ảnh.'
         :imgSrc
       media.innerHTML=`<div class="media-error">${icon('image',28)}<strong>Không tải được hình ảnh</strong><small>${escapeText(hint)}</small></div>`
     }
@@ -1022,7 +1401,7 @@ function countLines(node) {
 }
 function fitChoices(){
   const labels=[...choices.querySelectorAll('.choice-text')]
-  if(!labels.length || !choices.clientWidth) return
+  if(!deck || !labels.length || !choices.clientWidth) return
   const sideMedia=stage.classList.contains('has-media') && !stage.classList.contains('media-wide')
   const longPrompt=current().text.length>175 || countLines(prompt)>=4
   if(!sideMedia){
@@ -1135,15 +1514,18 @@ function renderHome(){
     <div class="resume-stats">${stats}</div>
     <div class="resume-actions">
       <button type="button" class="btn pill-light" data-action="resume">${primaryLabel}${icon('next',18)}</button>
+      <button type="button" class="plain" data-share="${activeIdx}">${icon('qr',17)}Chia sẻ</button>
       ${retryWrong}${resetBtn}${backOrig}
       <button type="button" class="plain resume-delete" data-remove="${activeIdx}">${icon('trash',17)}Xóa đề</button>
     </div>`
   $('#decks-count').textContent=`${state.decks.length} bộ đề`
+  const now=Date.now()
   const cards=state.decks.map((d,i)=>{
     const count=d.session.order.length, t=tally(d), answered=count-t.left
     const progress=count?Math.round(answered/count*100):0
     const isActive=d===deck
-    const tag=(isActive?'Đang mở':d.id==='sample'?'Đề mẫu':`${count} câu`)+(d.backup?' · Ôn câu sai':'')
+    const activeCode=d.share && d.share.expiresAt>now?` · ${escapeText(d.share.code)}`:''
+    const tag=(isActive?'Đang mở':d.id==='sample'?'Đề mẫu':`${count} câu`)+(d.backup?' · Ôn câu sai':'')+activeCode
     const meta=!t.left?`Hoàn thành · ${t.right}/${count}`:answered?`Đã làm ${answered}/${count}`:d.session.position>0?`Đang ở câu ${d.session.position+1}/${count}`:`Chưa làm · ${count} câu`
     const trailing=answered
       ?`<span class="deck-card-nums"><span class="correct">${icon('checkCircle',15)}${t.right}</span><span class="wrong">${icon('xCircle',15)}${t.wrong}</span></span>`
@@ -1152,6 +1534,7 @@ function renderHome(){
       <div class="deck-card-top">
         <span class="deck-tag">${tag}</span>
         <div class="deck-card-actions">
+          <button type="button" class="icon-btn deck-share" data-share="${i}" aria-label="Chia sẻ mã ID và QR ${escapeText(d.name)}" title="Chia sẻ mã ID & QR">${icon('qr',17)}</button>
           ${hasDeckProgress(d)?`<button type="button" class="icon-btn deck-reset" data-reset="${i}" aria-label="Reset trạng thái ${escapeText(d.name)}" title="Reset trạng thái câu hỏi">${icon('reload',17)}</button>`:''}
           <button type="button" class="icon-btn deck-delete" data-remove="${i}" aria-label="Xóa ${escapeText(d.name)}">${icon('trash',18)}</button>
         </div>
@@ -1244,7 +1627,8 @@ function dialog(title, content, style=''){
   modal.scrollTop=0
 }
 function zoomImage(){
-  const q=current(), src=normalizeImage(q?.image)
+  if(!deck) return
+  const q=current(), src=resolveImage(q)
   if(!src) return
   dialog(`Hình minh họa · Câu ${deck.session.position+1}`,`<div class="lightbox-frame"><img alt="Hình minh họa cho câu ${deck.session.position+1}"></div>`,'lightbox')
   $('#panel img').src=src
@@ -1434,6 +1818,21 @@ function importForm(){
     <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden>
     <button type="button" id="drop">${icon('upload',25)}<span id="filename">Kéo thả tệp hoặc bấm để chọn</span><small>CSV, TSV, TXT · Tối đa 3 MB</small></button>
     <textarea id="paste" aria-label="Dán bảng câu hỏi" placeholder="Dán các hàng đã sao chép từ bảng tính vào đây…" rows="4" spellcheck="false" hidden></textarea>
+    <div class="attach-box" id="import-attach">
+      <div class="attach-head">
+        <strong>Ảnh minh họa đính kèm</strong>
+        <span class="attach-opt">Tùy chọn</span>
+      </div>
+      <p class="attach-hint">Nếu CSV có cột Hình ảnh trỏ tới ảnh trên máy, chọn kèm ảnh hoặc thư mục <code>images</code> để xem trên web và chia sẻ QR.</p>
+      <div class="attach-btns">
+        <button type="button" class="plain attach-btn" id="pick-images">${icon('image',17)}Chọn tệp ảnh</button>
+        <button type="button" class="plain attach-btn" id="pick-folder">${icon('folder',17)}Chọn thư mục ảnh</button>
+        <button type="button" class="plain attach-clear" id="clear-images" hidden>Bỏ ảnh đã chọn</button>
+      </div>
+      <input type="file" id="image-files" accept="image/*" multiple hidden>
+      <input type="file" id="image-folder" accept="image/*" webkitdirectory multiple hidden>
+      <p class="attach-status" id="attach-status" hidden></p>
+    </div>
     <label class="field-label" for="name">Tên đề</label>
     <input id="name" type="text" maxlength="100" placeholder="Ví dụ: Toán học kỳ I" autocomplete="off">
     <p id="message" role="status" hidden></p>
@@ -1441,7 +1840,36 @@ function importForm(){
   `,'importer')
   const input=$('#file'), drop=$('#drop'), paste=$('#paste'), fileTab=$('#file-tab'), pasteTab=$('#paste-tab')
   const message=$('#message'), start=$('#start'), name=$('#name')
-  let source='', defaultName='', parsed=[], request=0
+  const imgFiles=$('#image-files'), imgFolder=$('#image-folder'), attachStatus=$('#attach-status'), clearImg=$('#clear-images')
+  const attachedFiles=new Map()
+  let source='', defaultName='', parsed=[], request=0, busy=false
+  function updateAttachStatus(){
+    clearImg.hidden=!attachedFiles.size
+    const needed=collectNeededImages(parsed)
+    if(!needed.length && !attachedFiles.size){attachStatus.hidden=true;return}
+    attachStatus.hidden=false
+    if(!needed.length){
+      attachStatus.className='attach-status'
+      attachStatus.textContent=parsed.length
+        ?`Đã chọn ${attachedFiles.size} tệp ảnh (bộ đề này không dùng ảnh cục bộ).`
+        :`Đã chọn ${attachedFiles.size} tệp ảnh — sẽ tự khớp khi chọn CSV.`
+      return
+    }
+    const hit=needed.filter(b=>attachedFiles.has(b)).length
+    if(hit===needed.length){
+      attachStatus.className='attach-status correct'
+      attachStatus.textContent=`Cần ${needed.length} ảnh · Đã khớp ${hit}/${needed.length}.`
+    }else if(hit>0){
+      attachStatus.className='attach-status warn'
+      attachStatus.textContent=`Cần ${needed.length} ảnh · Đã khớp ${hit}/${needed.length}, còn thiếu ${needed.length-hit}.`
+    }else{
+      attachStatus.className=isCloudAvailable()?'attach-status warn':'attach-status'
+      const preview=needed.slice(0,2).join(', ')+(needed.length>2?'…':'')
+      attachStatus.textContent=isCloudAvailable()
+        ?`Cần ${needed.length} ảnh (${preview}) · Chọn kèm thư mục ảnh để hiển thị trên web.`
+        :`Cần ${needed.length} ảnh (${preview}) · Giữ nguyên đường dẫn cục bộ nếu không chọn.`
+    }
+  }
   function error(text){
     parsed=[]
     start.disabled=true
@@ -1449,6 +1877,7 @@ function importForm(){
     message.hidden=!text
     message.textContent=text
     message.className='wrong'
+    updateAttachStatus()
   }
   function validate(){
     const text=paste.hidden?source:paste.value
@@ -1459,7 +1888,8 @@ function importForm(){
       message.textContent='Đã đọc '+parsed.length+' câu hỏi.'
       message.hidden=false
       message.className='correct'
-      start.disabled=false
+      start.disabled=busy
+      updateAttachStatus()
     }catch(err){error(err.message)}
   }
   function tab(files){
@@ -1488,6 +1918,11 @@ function importForm(){
       validate()
     }catch{error('Không đọc được tệp. Hãy lưu lại dưới dạng CSV UTF-8.')}
   }
+  $('#pick-images').onclick=()=>imgFiles.click()
+  $('#pick-folder').onclick=()=>imgFolder.click()
+  imgFiles.onchange=()=>{addImageFilesToMap(attachedFiles,imgFiles.files);imgFiles.value='';updateAttachStatus()}
+  imgFolder.onchange=()=>{addImageFilesToMap(attachedFiles,imgFolder.files);imgFolder.value='';updateAttachStatus()}
+  clearImg.onclick=()=>{attachedFiles.clear();updateAttachStatus()}
   input.onchange=()=>{read(input.files[0]);input.value=''}
   drop.onclick=()=>input.click()
   drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')}
@@ -1500,13 +1935,281 @@ function importForm(){
   fileTab.onclick=()=>tab(true)
   pasteTab.onclick=()=>tab(false)
   paste.oninput=validate
-  start.onclick=()=>{
+  start.onclick=async()=>{
+    if(busy) return
     validate()
     if(!parsed.length) return
     const title=name.value.trim()||'Đề ôn tập '+(state.decks.length+1)
-    const d=makeDeck((globalThis.crypto?.randomUUID?.() ?? 'deck-' + Date.now().toString(36)),title,parsed)
+    const qs=parsed.map(q=>({...q,choices:[...q.choices]}))
+    let images={}, attachedCount=0
+    if(attachedFiles.size && collectNeededImages(qs).length){
+      busy=true
+      start.disabled=true
+      resetLiquid(start)
+      setBtnHTML(start,'Đang nén ảnh…')
+      try{
+        const res=await attachImagesToQuestions(qs,{},attachedFiles)
+        if(!start.isConnected) return
+        images=res.images
+        attachedCount=res.uniqueMatched
+      }catch{
+        busy=false
+        start.disabled=false
+        setBtnHTML(start,'Bắt đầu ôn tập')
+        notify('Không thể đọc một số tệp ảnh. Hãy thử chọn lại.')
+        return
+      }
+      busy=false
+    }
+    const d=makeDeck((globalThis.crypto?.randomUUID?.() ?? 'deck-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8)),title,qs,images)
     state.decks.unshift(d)
     openDeck(d)
+    if(attachedCount) notify(`Đã nhập đề kèm ${attachedCount} ảnh minh họa.`)
+  }
+}
+function shareDeck(i,forceNew=false){
+  const d=state.decks[i]
+  if(!d) return
+  if(!isCloudAvailable()){
+    dialog('Chia sẻ qua mã ID & QR',`
+      <p class="sub">Tính năng tạo mã ID và mã QR cần chạy trên phiên bản web (Vercel hoặc lệnh <code>npm run dev</code> trên máy) để lưu tạm bộ đề có thời hạn.</p>
+      <p class="sub">Khi mở trực tiếp tệp ngoại tuyến <code>TracNghiem.html</code>, bạn có thể gửi thẳng tệp CSV gốc.</p>
+      <div class="foot row"><button type="button" class="btn primary" data-action="close">Đã hiểu</button></div>
+    `)
+    return
+  }
+  if(d.share && d.share.expiresAt<=Date.now()){
+    delete d.share
+    save()
+    if(view==='home') renderHome()
+  }
+  if(d.share && d.share.expiresAt>Date.now() && !forceNew){
+    const sh=d.share
+    const shareUrl=sh.url || (location.origin+'/?id='+sh.code)
+    const qrHtml=renderQrSvg(sh.qr,sh.code)
+    dialog('Chia sẻ bộ đề',`
+      <p class="sub">${escapeText(d.name)}</p>
+      <div class="share-box">
+        ${qrHtml?`<div class="qr-frame">${qrHtml}</div>`:''}
+        <div class="share-code" aria-label="Mã ID ${escapeText(sh.code)}">${escapeText(formatShareCode(sh.code))}</div>
+        <p class="share-meta">${escapeText(formatExpiry(sh.expiresAt))}</p>
+        ${sh.storage==='memory'?'<p class="share-dev-note">Đang dùng bộ nhớ tạm trên máy — mã sẽ mất khi tắt server dev.</p>':''}
+        <div class="share-actions">
+          <button type="button" class="btn outline" id="copy-code">${icon('copy',17)}Copy mã</button>
+          <button type="button" class="btn outline" id="copy-link">${icon('link',17)}Copy link</button>
+          ${qrHtml?`<button type="button" class="btn outline" id="save-qr">${icon('download',17)}Tải QR</button>`:''}
+        </div>
+      </div>
+      <div class="foot line">
+        <div class="share-foot-left">
+          <button type="button" class="plain" id="share-regen">${icon('reload',17)}Tạo mã mới</button>
+          ${sh.manageToken?`<button type="button" class="plain danger-link" id="share-revoke">${icon('trash',17)}Hủy mã ngay</button>`:''}
+        </div>
+        <button type="button" class="btn primary" data-action="close">Đóng</button>
+      </div>
+    `,'sharer')
+    $('#copy-code').onclick=()=>copyText(sh.code,'Đã sao chép mã '+sh.code)
+    $('#copy-link').onclick=()=>copyText(shareUrl,'Đã sao chép đường dẫn mở khóa.')
+    const saveQrBtn=$('#save-qr')
+    if(saveQrBtn) saveQrBtn.onclick=()=>downloadQrPng(sh.qr,sh.code,d.name)
+    $('#share-regen').onclick=()=>shareDeck(i,true)
+    const revokeBtn=$('#share-revoke')
+    if(revokeBtn){
+      revokeBtn.onclick=async()=>{
+        revokeBtn.disabled=true
+        revokeBtn.textContent='Đang hủy…'
+        try{
+          const res=await fetch('/api/decks/'+encodeURIComponent(sh.code),{
+            method:'DELETE',
+            headers:{'x-manage-token':sh.manageToken}
+          })
+          const body=await res.json().catch(()=>({}))
+          if(!res.ok) throw new Error(body.error || 'Không hủy được mã chia sẻ.')
+          delete d.share
+          delete d.sharedCode
+          save()
+          if(view==='home') renderHome()
+          notify('Đã hủy mã chia sẻ.')
+          shareDeck(i,true)
+        }catch(err){
+          revokeBtn.disabled=false
+          revokeBtn.innerHTML=icon('trash',17)+'Hủy mã ngay'
+          notify(err.message || 'Không hủy được mã chia sẻ.')
+        }
+      }
+    }
+    return
+  }
+  const unresolved=collectNeededImages(d.questions)
+  const payload=buildSharePayload(d)
+  const estBytes=new Blob([JSON.stringify(payload)]).size
+  const imgCount=Object.keys(payload.images).length
+  const tooBig=estBytes>shareMaxBytes
+  let ttlDays=7
+  const warnBlock=unresolved.length?`
+    <div class="attach-box is-warn">
+      <div class="attach-head"><strong>Cần đính kèm ${unresolved.length} ảnh trước khi chia sẻ</strong></div>
+      <p class="attach-hint">Các ảnh sau đang trỏ tới đường dẫn máy tính nên điện thoại không mở được: ${escapeText(unresolved.slice(0,4).join(', ')+(unresolved.length>4?'…':''))}</p>
+      <div class="attach-btns">
+        <button type="button" class="plain attach-btn" id="share-pick-files">${icon('image',17)}Chọn tệp ảnh</button>
+        <button type="button" class="plain attach-btn" id="share-pick-folder">${icon('folder',17)}Chọn thư mục ảnh</button>
+      </div>
+      <input type="file" id="share-img-files" accept="image/*" multiple hidden>
+      <input type="file" id="share-img-folder" accept="image/*" webkitdirectory multiple hidden>
+    </div>`:''
+  const hasExisting=Boolean(d.share && d.share.expiresAt>Date.now())
+  dialog('Tạo mã ID & QR',`
+    <p class="sub">${escapeText(d.name)}</p>
+    ${warnBlock}
+    <p class="field-label">Thời hạn tự xóa mã</p>
+    <div class="tabs" id="ttl-tabs" role="group" aria-label="Thời hạn mã chia sẻ">
+      ${shareTtlOptions.map(days=>`<button type="button" class="tab" data-ttl="${days}" aria-pressed="${days===ttlDays}">${days} ngày</button>`).join('')}
+    </div>
+    <p class="share-size${tooBig?' wrong':''}">${d.questions.length} câu · ${imgCount} ảnh nhúng · ~${formatBytes(estBytes)} / 3,8 MB${tooBig?' (vượt giới hạn, hãy tách đề nhỏ hơn)':''}</p>
+    <p id="share-error" class="wrong" role="status" hidden></p>
+    <div class="foot line">
+      <button type="button" class="plain" id="share-cancel">${hasExisting?'Xem lại mã cũ':'Hủy'}</button>
+      <button type="button" class="btn primary" id="share-create"${unresolved.length||tooBig?' disabled':''}>${icon('qr',18)}Tạo mã ID &amp; QR</button>
+    </div>
+  `,'sharer')
+  const ttlTabs=$('#ttl-tabs')
+  ttlTabs.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-ttl]')
+    if(!btn) return
+    ttlDays=Number(btn.dataset.ttl)
+    ttlTabs.querySelectorAll('[data-ttl]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)))
+  })
+  async function handleShareAttach(fileList){
+    const map=new Map()
+    addImageFilesToMap(map,fileList)
+    if(!map.size) return
+    const res=await attachImagesToQuestions(d.questions,d.images,map)
+    if(res.uniqueMatched){
+      d.images=res.images
+      save()
+      if(view==='quiz' && d===deck) render(false)
+      notify(`Đã nhúng ${res.uniqueMatched} ảnh vào bộ đề.`)
+      shareDeck(i,true)
+    }else{
+      notify('Không tìm thấy tệp ảnh trùng tên với bộ đề.')
+    }
+  }
+  const spf=$('#share-pick-files'), spdir=$('#share-pick-folder')
+  if(spf){
+    const sif=$('#share-img-files'), sid=$('#share-img-folder')
+    spf.onclick=()=>sif.click()
+    spdir.onclick=()=>sid.click()
+    sif.onchange=()=>{handleShareAttach(sif.files);sif.value=''}
+    sid.onchange=()=>{handleShareAttach(sid.files);sid.value=''}
+  }
+  $('#share-cancel').onclick=()=>hasExisting?shareDeck(i,false):modal.close()
+  const createBtn=$('#share-create'), errEl=$('#share-error')
+  createBtn.onclick=async()=>{
+    errEl.hidden=true
+    createBtn.disabled=true
+    resetLiquid(createBtn)
+    setBtnHTML(createBtn,'Đang tạo mã…')
+    try{
+      const res=await fetch('/api/decks',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...payload,ttlDays})
+      })
+      const data=await res.json().catch(()=>({}))
+      if(!res.ok) throw new Error(data.error || 'Không tạo được mã chia sẻ.')
+      d.share={
+        code:data.code,url:data.url,qr:data.qr,
+        createdAt:data.createdAt,expiresAt:data.expiresAt,
+        ttlDays:data.ttlDays,manageToken:data.manageToken,storage:data.storage
+      }
+      save()
+      if(view==='home') renderHome()
+      shareDeck(i,false)
+    }catch(err){
+      if(!createBtn.isConnected) return
+      errEl.textContent=err.message || 'Không kết nối được tới máy chủ.'
+      errEl.hidden=false
+      createBtn.disabled=false
+      setBtnHTML(createBtn,icon('qr',18)+'Tạo mã ID &amp; QR')
+    }
+  }
+}
+function unlockForm(initialCode='',initialError=''){
+  if(!isCloudAvailable()){
+    dialog('Mở khóa bằng mã ID',`
+      <p class="sub">Tính năng nhập mã ID cần chạy trên phiên bản web (Vercel hoặc lệnh <code>npm run dev</code>). Bản ngoại tuyến <code>TracNghiem.html</code> không thể tải đề qua mạng.</p>
+      <div class="foot row"><button type="button" class="btn primary" data-action="close">Đã hiểu</button></div>
+    `)
+    return
+  }
+  dialog('Mở khóa bằng mã ID',`
+    <p class="sub">Nhập mã 6 ký tự nhận được từ người chia sẻ, hoặc dán trực tiếp đường dẫn chứa mã.</p>
+    <label class="field-label" for="unlock-code">Mã ID bộ đề</label>
+    <input id="unlock-code" class="code-input" type="text" value="${escapeText(initialCode)}" placeholder="VD: 7K4P9M" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200">
+    <p id="unlock-error" class="wrong" role="status"${initialError?'':' hidden'}>${escapeText(initialError)}</p>
+    <div class="foot row">
+      <button type="button" class="plain" data-action="close">Hủy</button>
+      <button type="button" id="unlock-submit" class="btn primary">${icon('key',18)}Mở khóa đề</button>
+    </div>
+  `,'unlocker')
+  const input=$('#unlock-code'), submit=$('#unlock-submit'), errEl=$('#unlock-error')
+  requestAnimationFrame(()=>input.focus())
+  const run=()=>unlockByCode(input.value,{submitBtn:submit,errorEl:errEl})
+  submit.onclick=run
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();run()}
+  })
+}
+async function unlockByCode(rawCode,{fromUrl=false,submitBtn=null,errorEl=null}={}){
+  const code=cleanShareCode(rawCode)
+  const fail=msg=>{
+    if(errorEl && errorEl.isConnected){
+      errorEl.textContent=msg
+      errorEl.hidden=false
+      if(submitBtn && submitBtn.isConnected){
+        submitBtn.disabled=false
+        setBtnHTML(submitBtn,icon('key',18)+'Mở khóa đề')
+      }
+    }else{
+      unlockForm(String(rawCode||'').trim(),msg)
+    }
+  }
+  if(!code){
+    return fail(fromUrl?'Liên kết chia sẻ có mã ID không hợp lệ.':'Mã ID không hợp lệ. Mã gồm 6 ký tự chữ và số (không chứa 0, O, 1, I).')
+  }
+  const existing=state.decks.find(d=>d.sharedCode===code || d.share?.code===code)
+  if(existing){
+    openDeck(existing)
+    notify(`Đang mở bộ đề “${existing.name}” đã lưu sẵn.`)
+    return
+  }
+  if(errorEl) errorEl.hidden=true
+  if(submitBtn){
+    submitBtn.disabled=true
+    resetLiquid(submitBtn)
+    setBtnHTML(submitBtn,'Đang mở khóa…')
+  }
+  if(fromUrl) notify('Đang tải bộ đề từ mã '+code+'…')
+  try{
+    const res=await fetch('/api/decks/'+encodeURIComponent(code))
+    const data=await res.json().catch(()=>({}))
+    if(!res.ok){
+      return fail(data.error || (res.status===404?'Mã không tồn tại hoặc đã hết hạn.':'Không tải được bộ đề. Hãy thử lại.'))
+    }
+    const newDeck=makeDeck((globalThis.crypto?.randomUUID?.() ?? 'deck-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8)),data.name,data.questions,data.images||{})
+    newDeck.sharedCode=data.code
+    newDeck.share={
+      code:data.code,
+      url:data.url || (location.origin+'/?id='+data.code),
+      qr:data.qr || null,
+      createdAt:data.createdAt,
+      expiresAt:data.expiresAt
+    }
+    state.decks.unshift(newDeck)
+    openDeck(newDeck)
+    notify(`Đã mở khóa bộ đề “${newDeck.name}”.`)
+  }catch{
+    fail('Không kết nối được tới máy chủ. Hãy kiểm tra mạng và thử lại.')
   }
 }
 function download(){
@@ -1765,15 +2468,18 @@ const actions={
   home:()=>{modal.close();closeDrawer(true);showView('home',true)},
   resume:()=>{if(!deck) return importForm();modal.close();closeDrawer(true);showView('quiz',true);if(deck.session.finished) results()},
   sample:restoreSample,
-  prev:()=>go(deck.session.position-1),next,
+  unlock:()=>unlockForm(),
+  prev:()=>{if(deck) go(deck.session.position-1)},
+  next:()=>{if(deck) next()},
   sound:()=>{state.sound=!state.sound;showSound();save();if(state.sound) play(true)},
   mark:()=>{
+    if(!deck) return
     const index=deck.session.order[deck.session.position], at=deck.marks.indexOf(index)
     if(at===-1) deck.marks.push(index)
     else deck.marks.splice(at,1)
     save();updateMark()
   },
-  list:()=>drawer.open && !drawer.hasAttribute('data-closing')?closeDrawer():questionList(),
+  list:()=>{if(!deck) return;drawer.open && !drawer.hasAttribute('data-closing')?closeDrawer():questionList()},
   'close-drawer':()=>closeDrawer(),
   zoom:zoomImage,
   decks:selectDeck,import:importForm,download,close:()=>modal.close(),results,retry,again,restore,restart
@@ -1786,12 +2492,28 @@ document.addEventListener('click',event=>{
   else if(data.jump!=null) go(+data.jump)
   else if(data.filter) questionList(data.filter)
   else if(data.deck!=null) openDeck(state.decks[+data.deck])
+  else if(data.share!=null) shareDeck(+data.share)
   else if(data.reset!=null) resetDeck(+data.reset)
   else if(data.confirmReset!=null) confirmReset(+data.confirmReset)
   else if(data.remove!=null) removeDeck(+data.remove)
   else if(data.delete!=null) confirmRemove(+data.delete)
   else if(data.action) actions[data.action]?.()
 })
+let swipeStart=null
+stage.addEventListener('touchstart',e=>{
+  if(view!=='quiz' || modal.open || drawer.open || !deck || e.touches.length!==1){swipeStart=null;return}
+  const t=e.touches[0]
+  swipeStart={x:t.clientX,y:t.clientY}
+},{passive:true})
+stage.addEventListener('touchend',e=>{
+  if(!swipeStart || e.changedTouches.length!==1 || view!=='quiz' || modal.open || drawer.open || !deck){swipeStart=null;return}
+  const t=e.changedTouches[0]
+  const dx=t.clientX-swipeStart.x, dy=t.clientY-swipeStart.y
+  swipeStart=null
+  if(Math.abs(dx)<72 || Math.abs(dx)<Math.abs(dy)*1.65) return
+  if(dx<0) next()
+  else go(deck.session.position-1)
+},{passive:true})
 modal.addEventListener('click',e=>{if(e.target===modal) modal.close()})
 drawer.addEventListener('click',e=>{if(e.target===drawer) closeDrawer()})
 drawer.addEventListener('cancel',e=>{if(e.cancelable){e.preventDefault();closeDrawer()}})
@@ -1814,13 +2536,37 @@ document.addEventListener('keydown',event=>{
   event.preventDefault()
 })
 window.addEventListener('hashchange',()=>{
+  if(!booted) return
   const target=location.hash==='#quiz' && deck?'quiz':'home'
   if(target!==view) showView(target,true,false)
 })
-document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
-hydrateLiquid(document)
-showSound()
-showView(view,false,false)
+async function boot(){
+  document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
+  hydrateLiquid(document)
+  const saved=await readStoredState()
+  state=saved && Array.isArray(saved.decks)?saved:{decks:[makeSample()],active:'sample',sound:false}
+  deck=state.decks.find(d=>d.id===state.active) || state.decks[0] || null
+  booted=true
+  view=location.hash==='#quiz' && deck?'quiz':'home'
+  showSound()
+  showView(view,false,false)
+  if(isCloudAvailable()){
+    const params=new URLSearchParams(location.search)
+    const sharedId=params.get('id') || params.get('code')
+    if(sharedId){
+      params.delete('id')
+      params.delete('code')
+      const qs=params.toString()
+      const cleanUrl=location.pathname+(qs?'?'+qs:'')+location.hash
+      try{history.replaceState(null,'',cleanUrl)}catch{}
+      unlockByCode(sharedId,{fromUrl:true})
+    }
+    if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
+      navigator.serviceWorker.register('./sw.js').catch(()=>{})
+    }
+  }
+}
+boot()
 
 })();
 </script>

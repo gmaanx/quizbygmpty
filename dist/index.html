@@ -4,8 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#eff4e7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Trắc nghiệm">
   <title>Trắc nghiệm</title>
-  <meta name="description" content="Nhập đề trắc nghiệm từ CSV, xem lời giải sau mỗi câu và luyện lại những câu sai.">
+  <meta name="description" content="Nhập đề trắc nghiệm từ CSV, mở khóa bằng mã ID hoặc QR, xem lời giải sau mỗi câu và luyện lại những câu sai.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/Manrope_700Bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
@@ -22,10 +29,10 @@
       <section class="home-hero">
         <div class="home-intro">
           <h1 id="home-title" tabindex="-1">Ôn thi trắc nghiệm</h1>
-          <p class="home-lead">Luyện tập từ tệp CSV hoặc bảng Excel, xem lời giải sau mỗi câu và ôn lại riêng những câu đã làm sai.</p>
+          <p class="home-lead">Luyện tập từ tệp CSV hoặc mở khóa bộ đề bằng mã ID và QR, xem lời giải sau mỗi câu và ôn lại riêng những câu sai.</p>
           <div class="home-tools">
-            <button type="button" class="btn outline" data-action="download"><span data-icon="download"></span>Tải CSV mẫu</button>
-            <span class="home-note">Lưu đề &amp; tiến độ trên trình duyệt</span>
+            <button type="button" class="btn outline" data-action="unlock"><span data-icon="key"></span>Mở bằng mã ID</button>
+            <button type="button" class="plain home-sample-dl" data-action="download"><span data-icon="download"></span>Tải CSV mẫu</button>
           </div>
         </div>
         <article class="resume-card" id="resume-card"></article>
